@@ -202,6 +202,7 @@ public static class Stage1MapBuilder
         Transform props = Child(root.transform, "Props");
         CreateCrate("Pushable Crate 1F", World(FirstFloorCrate, 0f), props, art);
         CreateCrate("Pushable Crate 2F", World(SecondFloorCrate, FloorTwo), props, art);
+        Stage1AccentDecor.Build(root.transform);
 
         DuduSurface doorWall = route[route.Count - 1];
         float doorX = doorWall.WorldToSurface(World(new Vector2(DoorPixelX, 610f), 0f)).x;
