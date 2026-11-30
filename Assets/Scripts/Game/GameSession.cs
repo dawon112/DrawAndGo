@@ -2,7 +2,6 @@ using System;
 using System.Collections;
 using System.Threading.Tasks;
 using Unity.Netcode;
-using Unity.Services.Multiplayer;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
@@ -17,7 +16,7 @@ public sealed class GameSession : MonoBehaviour
     public static GameSession Current { get; private set; }
     public bool IsHost { get; private set; }
 
-    private ISession session;
+    private IRoom session;
     private NetworkManager network;
     private bool endExpected;
     private bool leaving;
@@ -27,15 +26,14 @@ public sealed class GameSession : MonoBehaviour
     public bool StayOnEnd { get; set; }
     public bool PeerLeft { get; private set; }
 
-    public static void Keep(ISession activeSession)
+    public static void Keep(IRoom activeSession)
     {
         GameObject holder = new GameObject("Game Session");
         GameSession keeper = holder.AddComponent<GameSession>();
         DontDestroyOnLoad(holder);
         keeper.session = activeSession;
         keeper.IsHost = activeSession.IsHost;
-        activeSession.Deleted += keeper.OnSessionEnded;
-        activeSession.RemovedFromSession += keeper.OnSessionEnded;
+        activeSession.Ended += keeper.OnSessionEnded;
     }
 
     private void Awake()
@@ -74,8 +72,7 @@ public sealed class GameSession : MonoBehaviour
     private void OnSessionEnded()
     {
         if (session == null) return;
-        session.Deleted -= OnSessionEnded;
-        session.RemovedFromSession -= OnSessionEnded;
+        session.Ended -= OnSessionEnded;
         session = null;
         if (endExpected && StayOnEnd) PeerLeft = true;
         else if (endExpected) ReturnToTitle();
@@ -150,21 +147,17 @@ public sealed class GameSession : MonoBehaviour
             ShutdownNetwork();
             return;
         }
-        ISession closing = session;
+        IRoom closing = session;
         session = null;
-        closing.Deleted -= OnSessionEnded;
-        closing.RemovedFromSession -= OnSessionEnded;
+        closing.Ended -= OnSessionEnded;
         _ = CloseAsync(closing);
     }
 
-    private static async Task CloseAsync(ISession closing)
+    private static async Task CloseAsync(IRoom closing)
     {
         try
         {
-            if (closing.IsHost)
-                await closing.AsHost().DeleteAsync();
-            else
-                await closing.LeaveAsync();
+            await closing.CloseAsync();
         }
         catch (Exception e)
         {

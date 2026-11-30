@@ -2,9 +2,6 @@ using System;
 using System.Collections;
 using System.Threading.Tasks;
 using TMPro;
-using Unity.Services.Authentication;
-using Unity.Services.Core;
-using Unity.Services.Multiplayer;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -41,7 +38,9 @@ public class RoomSessionUI : MonoBehaviour
     [SerializeField] private Sprite haruIcon;
     [SerializeField] private Sprite duduIcon;
 
-    private ISession session;
+    private IRoom session;
+    // How long an online room may take to sign in before the game settles for a LAN room.
+    private const int OnlineSignInTimeoutMs = 6000;
     private bool operationInFlight;
     private int requestVersion;
     private float nextPlayerCheck;
@@ -67,7 +66,7 @@ public class RoomSessionUI : MonoBehaviour
         if (quitButton != null) quitButton.onClick.RemoveListener(OnQuit);
         requestVersion++;
         if (session == null) return;
-        ISession closingSession = session;
+        IRoom closingSession = session;
         DetachSession();
         _ = CloseSessionAsync(closingSession);
     }
@@ -106,25 +105,39 @@ public class RoomSessionUI : MonoBehaviour
         try
         {
             NetworkBootstrap.Ensure();
-            await SignInAsync();
-            if (version != requestVersion) return;
-            ISession created = await MultiplayerService.Instance.CreateSessionAsync(
-                new SessionOptions { MaxPlayers = 2, IsPrivate = true }.WithRelayNetwork());
+            IRoom created = null;
+            if (!LanRoom.Forced)
+            {
+                try
+                {
+                    await OnlineRoom.SignInAsync(OnlineSignInTimeoutMs);
+                    if (version != requestVersion) return;
+                    created = await OnlineRoom.CreateAsync();
+                }
+                catch (Exception e)
+                {
+                    // No internet (an exhibition PC on a LAN cable): a room on the local network.
+                    Debug.LogWarning("Online room failed, making a LAN room instead: " + e.Message);
+                }
+            }
             if (version != requestVersion)
             {
-                await CloseSessionAsync(created);
+                if (created != null) await CloseSessionAsync(created);
                 return;
             }
+            if (created == null) created = LanRoom.Host();
             AttachSession(created);
             roomCodeText.text = created.Code;
-            hostGuideText.text = "친구에게 코드를 알려주세요!";
+            hostGuideText.text = created.IsLan
+                ? "같은 네트워크(LAN)의 친구에게 코드를 알려주세요!"
+                : "친구에게 코드를 알려주세요!";
             RefreshPlayerCount();
         }
         catch (Exception e)
         {
             Debug.LogException(e);
             if (version == requestVersion)
-                hostGuideText.text = "방을 만들지 못했어요. 인터넷과 Unity Services 설정을 확인해 주세요.";
+                hostGuideText.text = "방을 만들지 못했어요. 네트워크 연결을 확인해 주세요.";
         }
         finally
         {
@@ -160,9 +173,17 @@ public class RoomSessionUI : MonoBehaviour
         try
         {
             NetworkBootstrap.Ensure();
-            await SignInAsync();
-            if (version != requestVersion) return;
-            ISession joined = await MultiplayerService.Instance.JoinSessionByCodeAsync(code);
+            IRoom joined;
+            if (LanRoom.IsLanCode(code))
+                joined = await LanRoom.JoinAsync(code);
+            else if (LanRoom.Forced)
+                throw new LanJoinException("방 코드는 숫자 4자리예요.");
+            else
+            {
+                await OnlineRoom.SignInAsync(OnlineSignInTimeoutMs);
+                if (version != requestVersion) return;
+                joined = await OnlineRoom.JoinAsync(code);
+            }
             if (version != requestVersion)
             {
                 await CloseSessionAsync(joined);
@@ -177,7 +198,9 @@ public class RoomSessionUI : MonoBehaviour
             Debug.LogException(e);
             if (version == requestVersion)
             {
-                joinGuideText.text = "참가하지 못했어요. 코드와 인터넷 연결을 확인해 주세요.";
+                joinGuideText.text = e is LanJoinException
+                    ? e.Message
+                    : "참가하지 못했어요. 코드와 인터넷 연결을 확인해 주세요.";
                 confirmJoinButton.interactable = true;
             }
         }
@@ -187,35 +210,20 @@ public class RoomSessionUI : MonoBehaviour
         }
     }
 
-    private static async Task SignInAsync()
-    {
-        await UnityServices.InitializeAsync();
-        if (!AuthenticationService.Instance.IsSignedIn)
-            await AuthenticationService.Instance.SignInAnonymouslyAsync();
-    }
-
-    private void AttachSession(ISession joined)
+    private void AttachSession(IRoom joined)
     {
         session = joined;
         session.Changed += RefreshPlayerCount;
-        session.PlayerJoined += OnPlayerChanged;
-        session.PlayerHasLeft += OnPlayerChanged;
-        session.Deleted += OnSessionEnded;
-        session.RemovedFromSession += OnSessionEnded;
+        session.Ended += OnSessionEnded;
     }
 
     private void DetachSession()
     {
         if (session == null) return;
         session.Changed -= RefreshPlayerCount;
-        session.PlayerJoined -= OnPlayerChanged;
-        session.PlayerHasLeft -= OnPlayerChanged;
-        session.Deleted -= OnSessionEnded;
-        session.RemovedFromSession -= OnSessionEnded;
+        session.Ended -= OnSessionEnded;
         session = null;
     }
-
-    private void OnPlayerChanged(string _) => RefreshPlayerCount();
 
     private void RefreshPlayerCount()
     {
@@ -277,7 +285,7 @@ public class RoomSessionUI : MonoBehaviour
             }
         }
 
-        ISession activeSession = session;
+        IRoom activeSession = session;
         DetachSession();
         GameSession.Keep(activeSession);
         SceneManager.LoadSceneAsync(GameSession.FirstSceneName);
@@ -309,19 +317,16 @@ public class RoomSessionUI : MonoBehaviour
         requestVersion++;
         confirmJoinButton.interactable = true;
         if (session == null) return;
-        ISession closingSession = session;
+        IRoom closingSession = session;
         DetachSession();
         _ = CloseSessionAsync(closingSession);
     }
 
-    private static async Task CloseSessionAsync(ISession closingSession)
+    private static async Task CloseSessionAsync(IRoom closingSession)
     {
         try
         {
-            if (closingSession.IsHost)
-                await closingSession.AsHost().DeleteAsync();
-            else
-                await closingSession.LeaveAsync();
+            await closingSession.CloseAsync();
         }
         catch (Exception e)
         {
