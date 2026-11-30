@@ -510,8 +510,11 @@ public sealed class DuduCameraController : MonoBehaviour
         DuduSurfaceMovement walker = item.walker;
         if (walker != null && walker.CurrentSurface != null && System.Array.IndexOf(surfaces, walker.CurrentSurface) >= 0)
             return walker.CurrentSurface;
-        Vector3 position = GetReferencePosition(item.source, item.routeLine);
-        Vector3 facing = item.stroke != null ? item.stroke.SurfaceNormal : item.source.transform.forward;
+        // A line's bounce copy is placed by the line it copies: on its own it knows neither the
+        // line's wall nor which way it faces, and by a room corner it was put on the wall next
+        // door and cut away (the line vanished while Dudu landed on it).
+        Vector3 position = GetReferencePosition(item.placeSource, item.routeLine);
+        Vector3 facing = item.stroke != null ? item.stroke.SurfaceNormal : item.placeSource.transform.forward;
         if (item.placeKnown && position == item.placePosition && facing == item.placeFacing)
             return item.placeSurface;
         item.placeKnown = true;
@@ -763,6 +766,8 @@ public sealed class DuduCameraController : MonoBehaviour
     private sealed class VisualProxy
     {
         public readonly Renderer source;
+        // What decides its wall: the source itself, or for a bounce copy the line it copies.
+        public readonly Renderer placeSource;
         public Renderer proxy;
         public DuduSurface surface;
         // Its parents, which do not change: asked once instead of every frame.
@@ -782,10 +787,12 @@ public sealed class DuduCameraController : MonoBehaviour
         public VisualProxy(Renderer source)
         {
             this.source = source;
+            LineLandingWobble bounce = source.GetComponent<LineLandingWobble>();
+            placeSource = bounce != null && bounce.Source != null ? bounce.Source : source;
             magnet = source.GetComponentInParent<LineMagnet>();
             walker = source.GetComponentInParent<DuduSurfaceMovement>();
-            stroke = source.GetComponentInParent<DrawingStroke>();
-            routeLine = source.GetComponentInParent<CrayonRouteLine>();
+            stroke = placeSource.GetComponentInParent<DrawingStroke>();
+            routeLine = placeSource.GetComponentInParent<CrayonRouteLine>();
         }
     }
 }

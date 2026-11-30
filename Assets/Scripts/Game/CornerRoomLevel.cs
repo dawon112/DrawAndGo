@@ -247,7 +247,15 @@ public sealed class CornerRoomLevel : MonoBehaviour
     {
         if (IsDoorVisuallyOpen) return;
         IsDoorVisuallyOpen = true;
-        if (door != null) door.SetActive(false);
+        // Like the tutorial's exit: the wooden leaf goes and its frame stays, with the outside
+        // showing through. A door without the wooden model just goes.
+        Transform leaf = door != null ? door.transform.Find("Free Wood Door - Door 1 Brown/Door") : null;
+        if (leaf != null)
+        {
+            foreach (Collider doorCollider in door.GetComponents<Collider>()) doorCollider.enabled = false;
+            leaf.gameObject.SetActive(false);
+        }
+        else if (door != null) door.SetActive(false);
         Debug.Log("Door opened during the stage clear cinematic.", this);
     }
 

@@ -32,6 +32,8 @@ public static class Stage1MapBuilder
     private const string LampPath = "Assets/Materials/CeilingLamp.mat";
     private const string BoxPrefab = "Assets/VNB - Home Set/Prefabs/Other/Box.prefab";
     private const string WallPrefab = "Assets/VNB - Home Set/Prefabs/Building/Wall Standard.prefab";
+    private const string WoodDoorPath = "Assets/Resources/FreeWoodDoor.prefab";
+    private const string OutsidePath = "Assets/Materials/Outside.mat";
     private const string StepsPrefab = "Assets/VNB - Home Set/Prefabs/Building/Stairs/Stairs  Steps.prefab";
     private const string GeneratedFolder = "Assets/Art/Stage1";
 
@@ -361,8 +363,9 @@ public static class Stage1MapBuilder
             // The prefab is 2 m wide, 3 m tall and stands on its pivot.
             wall.transform.SetPositionAndRotation((a + b) * 0.5f, Quaternion.LookRotation(Vector3.Cross(b - a, Vector3.up), Vector3.up));
             wall.transform.localScale = new Vector3(length / 2f, PartitionHeight / 3f, 1f);
+            // Wooden boards on both sides: the prefab's brick front does not belong in this house.
             foreach (Renderer renderer in wall.GetComponentsInChildren<Renderer>(true))
-                renderer.sharedMaterials = renderer.sharedMaterials.Select(art.Urp).ToArray();
+                renderer.sharedMaterials = renderer.sharedMaterials.Select(_ => art.Wood).ToArray();
         }
     }
 
@@ -695,44 +698,59 @@ public static class Stage1MapBuilder
 
     private static GameObject BuildDoor(Transform root, DuduSurface surface, Transform strokeRoot, Materials art, float doorX)
     {
+        // The same door as the tutorial's exit: the wooden door model on the floor, the outside
+        // painted in the doorway behind it.
         Transform parent = Child(root, "Clear Door");
-        const float DoorWidth = 1.8f, DoorHeight = 4f, DoorY = -0.3f;
+        const float DoorWidth = 1.8f, DoorHeight = 4.2f;
         float wallMin = -surface.Width * 0.5f, wallMax = surface.Width * 0.5f;
+        float floorY = -WallHeight * 0.5f, doorTop = floorY + DoorHeight;
         float doorMin = doorX - DoorWidth * 0.5f, doorMax = doorX + DoorWidth * 0.5f;
+        Vector3 roomSide = -surface.transform.forward;
 
         // The full wall stays as Dudu's surface but stops drawing and blocking; pieces around the
         // opening take over.
         surface.GetComponent<Renderer>().enabled = false;
         Object.DestroyImmediate(surface.GetComponent<DrawingSurface>());
         Object.DestroyImmediate(surface.GetComponent<Collider>());
-        Segment("Door Wall Left", (wallMin + doorMin) * 0.5f, 0f, doorMin - wallMin, WallHeight, true);
-        Segment("Door Wall Right", (doorMax + wallMax) * 0.5f, 0f, wallMax - doorMax, WallHeight, true);
-        float topHeight = WallHeight * 0.5f - (DoorY + DoorHeight * 0.5f);
-        Segment("Door Wall Top", doorX, WallHeight * 0.5f - topHeight * 0.5f, DoorWidth, topHeight, true);
-        Segment("Door Wall Bottom Filler", doorX, -2.65f, DoorWidth, 0.7f, false);
+        Segment("Door Wall Left", (wallMin + doorMin) * 0.5f, 0f, doorMin - wallMin, WallHeight, art.Paper);
+        Segment("Door Wall Right", (doorMax + wallMax) * 0.5f, 0f, wallMax - doorMax, WallHeight, art.Paper);
+        Segment("Door Wall Top", doorX, (doorTop + WallHeight * 0.5f) * 0.5f, DoorWidth, WallHeight * 0.5f - doorTop, art.Paper);
+        GameObject outside = Segment("Outside", doorX, floorY + 2.15f, 2.03355f, 5.074483f,
+            AssetDatabase.LoadAssetAtPath<Material>(OutsidePath));
+        outside.transform.position += roomSide * 0.004f;
 
-        GameObject door = Cube("Clear Door - Opens When Ready", surface.SurfaceToWorld(new Vector2(doorX, DoorY)) + surface.Normal * 0.12f,
-            surface.transform.rotation, new Vector3(DoorWidth, DoorHeight, 0.5f), art.Ink, parent);
-        Frame("Door Frame Left", new Vector2(doorX - 1f, DoorY), new Vector3(0.15f, DoorHeight, 0.6f));
-        Frame("Door Frame Right", new Vector2(doorX + 1f, DoorY), new Vector3(0.15f, DoorHeight, 0.6f));
-        Frame("Door Frame Top", new Vector2(doorX, DoorY + DoorHeight * 0.5f), new Vector3(2.15f, 0.15f, 0.6f));
+        GameObject door = Cube("Clear Door - Opens When Ready",
+            surface.transform.position + surface.Right * doorX + surface.Up * (floorY + DoorHeight * 0.5f) + roomSide * 0.095f,
+            surface.transform.rotation, new Vector3(DoorWidth, DoorHeight, 0.18f), art.Ink, parent);
+        door.GetComponent<Renderer>().enabled = false;
+        GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(WoodDoorPath);
+        if (prefab != null)
+        {
+            // Set up as the tutorial's: the leaf hides when the door opens, the frame stays.
+            GameObject visual = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+            visual.name = "Free Wood Door - Door 1 Brown";
+            visual.transform.SetParent(door.transform, false);
+            visual.transform.SetLocalPositionAndRotation(new Vector3(0.002f, -0.5f, 0f), Quaternion.identity);
+            visual.transform.localScale = new Vector3(1.1f, 0.529888f, 1.5f);
+            Transform leaf = visual.transform.Find("Door");
+            if (leaf != null)
+            {
+                if (leaf.TryGetComponent(out AudioSource sound)) sound.enabled = false;
+                foreach (MonoBehaviour behaviour in leaf.GetComponents<MonoBehaviour>()) behaviour.enabled = false;
+            }
+            Transform frame = visual.transform.Find("Frame");
+            if (frame != null && frame.TryGetComponent(out Collider frameCollider)) frameCollider.enabled = false;
+        }
         return door;
 
-        void Segment(string name, float x, float y, float width, float height, bool solid)
+        GameObject Segment(string name, float x, float y, float width, float height, Material material)
         {
             // Flush with the wall itself: the surface point sits a little in front of its centre.
             GameObject piece = Cube(name, surface.transform.position + surface.Right * x + surface.Up * y, surface.transform.rotation,
-                new Vector3(width, height, WallThickness), art.Paper, parent);
+                new Vector3(width, height, WallThickness), material, parent);
             piece.layer = surface.gameObject.layer;
-            if (solid) piece.AddComponent<DrawingSurface>().SetStrokeRoot(strokeRoot);
-            else Object.DestroyImmediate(piece.GetComponent<Collider>());
-        }
-
-        void Frame(string name, Vector2 position, Vector3 size)
-        {
-            GameObject frame = Cube(name, surface.SurfaceToWorld(position) + surface.Normal * 0.15f,
-                surface.transform.rotation, size, art.Ink, parent);
-            Object.DestroyImmediate(frame.GetComponent<Collider>());
+            piece.AddComponent<DrawingSurface>().SetStrokeRoot(strokeRoot);
+            return piece;
         }
     }
 

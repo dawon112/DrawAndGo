@@ -21,6 +21,8 @@ public sealed class LineLandingWobble : MonoBehaviour
     private readonly List<Vector3> points = new List<Vector3>();
     private MaterialPropertyBlock block;
     private LineRenderer source;
+    // The real line this bends, for whoever needs to place the copy (Dudu's 2D view).
+    public LineRenderer Source => source;
     private LineRenderer copy;
     private Vector3 contact;
     private Vector3 up;

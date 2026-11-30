@@ -314,8 +314,12 @@ public sealed class DrawingStroke : MonoBehaviour
         if (!isFinished || IsNetworkMirror || now < nextWindScan)
             return;
 
-        Vector3 windVelocity = WindZone.GetStrokeVelocity(lineRenderer, surfaceNormal);
-        if (windVelocity.sqrMagnitude <= 0.000001f)
+        Vector3 windVelocity = WindZone.GetStrokeVelocity(lineRenderer, surfaceNormal, out DuduSurface windWall);
+        // Blown as far as its wall goes and no further: never off the edge into the air.
+        Vector3 push = windVelocity.sqrMagnitude > 0.000001f
+            ? WindZone.KeepOnWall(lineRenderer, windWall, windVelocity * Time.fixedDeltaTime)
+            : Vector3.zero;
+        if (push.sqrMagnitude <= 0.00000001f)
         {
             nextWindScan = now + ZoneScanInterval;
             return;
@@ -323,7 +327,7 @@ public sealed class DrawingStroke : MonoBehaviour
 
         // Translate the entire stroke rigidly. Moving only the points inside the
         // zone pins them at its boundary and destroys the shape of the drawing.
-        Translate(windVelocity * Time.fixedDeltaTime);
+        Translate(push);
     }
 
     public void Translate(Vector3 displacement)

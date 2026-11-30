@@ -12,6 +12,8 @@ public sealed class WindZone : MonoBehaviour
     [SerializeField, Min(0f)] private float windForce = 1f;
     private BoxCollider zoneCollider;
     private static readonly List<WindZone> ActiveZones = new List<WindZone>();
+    // From the wall's middle: its face is at 0.06.
+    private const float ZoneDepth = 0.09f;
 
     public DuduSurface Surface => surface;
     public Vector2 Direction => windDirection.sqrMagnitude > 0f ? windDirection.normalized : Vector2.right;
@@ -99,8 +101,13 @@ public sealed class WindZone : MonoBehaviour
 
     // A whole line at once: the wind on its first point or segment midpoint that has any,
     // as the point-by-point query above would give. Each zone is read once per call.
-    public static Vector3 GetStrokeVelocity(LineRenderer line, Vector3 surfaceNormal)
+    public static Vector3 GetStrokeVelocity(LineRenderer line, Vector3 surfaceNormal) =>
+        GetStrokeVelocity(line, surfaceNormal, out _);
+
+    // The same, with the wall of the zone that blows it (to keep the line on that wall).
+    public static Vector3 GetStrokeVelocity(LineRenderer line, Vector3 surfaceNormal, out DuduSurface wall)
     {
+        wall = null;
         int count = line != null ? line.positionCount : 0;
         if (count == 0) return Vector3.zero;
         Vector3 strokeNormal = surfaceNormal.normalized;
@@ -117,31 +124,83 @@ public sealed class WindZone : MonoBehaviour
             var shape = new ZoneShape(zone.surface.transform.position, normal, zone.transform.worldToLocalMatrix,
                 zone.zoneCollider.center, zone.zoneCollider.size * 0.5f, velocity: velocity);
             if (!shape.MayContain(boxCenter, boxExtents, 0.35f)) continue;
-            if (zones == Scratch.Length) System.Array.Resize(ref Scratch, zones * 2);
+            if (zones == Scratch.Length)
+            {
+                System.Array.Resize(ref Scratch, zones * 2);
+                System.Array.Resize(ref ScratchWalls, zones * 2);
+            }
+            ScratchWalls[zones] = zone.surface;
             Scratch[zones++] = shape;
         }
         if (zones == 0) return Vector3.zero;
         for (int i = 0; i < count; i++)
         {
             Vector3 point = line.GetPosition(i);
-            Vector3 velocity = VelocityAt(point, zones);
+            Vector3 velocity = VelocityAt(point, zones, out wall);
             if (velocity.sqrMagnitude > 0.000001f) return velocity;
             if (i + 1 >= count) continue;
-            velocity = VelocityAt((point + line.GetPosition(i + 1)) * 0.5f, zones);
+            velocity = VelocityAt((point + line.GetPosition(i + 1)) * 0.5f, zones, out wall);
             if (velocity.sqrMagnitude > 0.000001f) return velocity;
         }
+        wall = null;
         return Vector3.zero;
     }
 
     private static ZoneShape[] Scratch = new ZoneShape[16];
+    private static DuduSurface[] ScratchWalls = new DuduSurface[16];
 
-    private static Vector3 VelocityAt(Vector3 point, int zones)
+    private static Vector3 VelocityAt(Vector3 point, int zones, out DuduSurface wall)
     {
         Vector3 result = Vector3.zero;
+        wall = null;
         for (int z = 0; z < zones; z++)
-            if (Scratch[z].Contains(point, 0.35f)) result += Scratch[z].Velocity;
+        {
+            if (!Scratch[z].Contains(point, 0.35f)) continue;
+            result += Scratch[z].Velocity;
+            if (wall == null) wall = ScratchWalls[z];
+        }
         return result;
     }
+
+    // How far from a wall's edge a blown line stops.
+    private const float EdgeMargin = 0.08f;
+
+    // The part of a push that keeps the whole line on its wall. A zone reaching close to the
+    // wall's edge kept blowing a line until no point of it was left inside, which by then was
+    // past the edge, out in the air (2F Wall 8). Now it stops against the edge. A wall that
+    // goes straight on into the next one (same plane) lets it carry on there.
+    public static Vector3 KeepOnWall(LineRenderer line, DuduSurface wall, Vector3 displacement)
+    {
+        int count = line != null ? line.positionCount : 0;
+        if (wall == null || count == 0) return displacement;
+        Vector3 right = wall.Right.normalized, up = wall.Up.normalized;
+        float minX = float.PositiveInfinity, maxX = float.NegativeInfinity;
+        float minY = float.PositiveInfinity, maxY = float.NegativeInfinity;
+        for (int i = 0; i < count; i++)
+        {
+            Vector3 relative = line.GetPosition(i) - wall.transform.position;
+            float x = Vector3.Dot(relative, right), y = Vector3.Dot(relative, up);
+            minX = Mathf.Min(minX, x); maxX = Mathf.Max(maxX, x);
+            minY = Mathf.Min(minY, y); maxY = Mathf.Max(maxY, y);
+        }
+        float rightEdge = wall.Width * 0.5f - EdgeMargin, leftEdge = -rightEdge;
+        for (DuduSurface next = wall.nextSurface, at = wall; SamePlane(at, next) && next != wall; at = next, next = next.nextSurface)
+            rightEdge += next.Width;
+        for (DuduSurface previous = wall.previousSurface, at = wall; SamePlane(at, previous) && previous != wall; at = previous, previous = previous.previousSurface)
+            leftEdge -= previous.Width;
+        float top = wall.Height * 0.5f - EdgeMargin;
+
+        float dx = Vector3.Dot(displacement, right), dy = Vector3.Dot(displacement, up);
+        // Never further out, but a line already past an edge is not dragged back either.
+        dx = Mathf.Clamp(dx, Mathf.Min(0f, leftEdge - minX), Mathf.Max(0f, rightEdge - maxX));
+        dy = Mathf.Clamp(dy, Mathf.Min(0f, -top - minY), Mathf.Max(0f, top - maxY));
+        return right * dx + up * dy;
+    }
+
+    private static bool SamePlane(DuduSurface a, DuduSurface b) =>
+        a != null && b != null &&
+        Vector3.Dot(a.Normal.normalized, b.Normal.normalized) > 0.99f &&
+        Mathf.Abs(Vector3.Dot(b.transform.position - a.transform.position, a.Normal.normalized)) < 0.05f;
 
     // True while Dudu stands in this zone's air, on its wall: the wind is pushing him.
     public bool IsPushing(DuduSurfaceMovement dudu) =>
@@ -183,9 +242,16 @@ public sealed class WindZone : MonoBehaviour
         if (surface != null)
         {
             Vector2 position = surface.WorldToSurface(placedPosition);
+            // In front of the wall's face, where the other zones sit. At 0.012 past Dudu's plane
+            // it was inside the wall (walls are 0.12 thick): Dudu saw its picture, Haru only
+            // the wind.
+            Vector3 normal = surface.Normal.normalized;
             transform.SetPositionAndRotation(
-                surface.SurfaceToWorld(position) + surface.Normal.normalized * 0.012f,
+                surface.transform.position + surface.Right * position.x + surface.Up * position.y + normal * ZoneDepth,
                 surface.transform.rotation);
+            // Lines drawn in the wind go over its picture, not under it.
+            foreach (SpriteRenderer art in GetComponents<SpriteRenderer>())
+                art.sortingOrder = Mathf.Min(art.sortingOrder, -1);
         }
     }
 
