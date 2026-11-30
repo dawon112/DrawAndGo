@@ -1823,6 +1823,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: "\uB290\uB9BC \uC548\uAC1C (1)"
       objectReference: {fileID: 0}
+    - target: {fileID: 922511670, guid: 132f8c025d1043039fea0acc9c5d66c9, type: 3}
+      propertyPath: m_IsActive
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 922511671, guid: 132f8c025d1043039fea0acc9c5d66c9, type: 3}
       propertyPath: surface
       value: 
@@ -5903,6 +5907,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: "\uB290\uB9BC \uC548\uAC1C"
       objectReference: {fileID: 0}
+    - target: {fileID: 922511670, guid: 132f8c025d1043039fea0acc9c5d66c9, type: 3}
+      propertyPath: m_IsActive
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 922511671, guid: 132f8c025d1043039fea0acc9c5d66c9, type: 3}
       propertyPath: surface
       value: 
@@ -9866,6 +9874,10 @@ PrefabInstance:
     - target: {fileID: 922511670, guid: 132f8c025d1043039fea0acc9c5d66c9, type: 3}
       propertyPath: m_Name
       value: "\uB290\uB9BC \uC548\uAC1C (2)"
+      objectReference: {fileID: 0}
+    - target: {fileID: 922511670, guid: 132f8c025d1043039fea0acc9c5d66c9, type: 3}
+      propertyPath: m_IsActive
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 922511671, guid: 132f8c025d1043039fea0acc9c5d66c9, type: 3}
       propertyPath: surface
