@@ -197,7 +197,8 @@ public sealed partial class TutorialSequenceController
         blockingLineMaterial = new Material(Shader.Find("Sprites/Default"));
         DrawingStroke stroke = blocker.GetComponent<DrawingStroke>();
         Vector3 low = surface.SurfaceToWorld(new Vector2(eraseGapLeft - 0.05f, groundSurfaceY - 0.15f)) + surface.Normal * 0.04f;
-        Vector3 high = low + surface.Up * 3.65f;
+        // All the way up to the top of the wall: no gap above it to get over the line by.
+        Vector3 high = surface.SurfaceToWorld(new Vector2(eraseGapLeft - 0.05f, surface.Height * 0.5f)) + surface.Normal * 0.04f;
         stroke.Initialize(blockingLineMaterial, 0.08f, new Color(0.086f, 0.498f, 0.765f), low,
             0.08f, 0.18f, surface.Normal, LayerMask.NameToLayer("DrawnStroke"));
         stroke.AddPoint(high); stroke.FinishDrawing();

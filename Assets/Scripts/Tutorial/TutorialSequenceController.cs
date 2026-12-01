@@ -39,6 +39,8 @@ public sealed partial class TutorialSequenceController : MonoBehaviour
         public DuduSurface Surface;
         public float X;
         public bool Locked;
+        // The fence and padlock players see while it is shut (TutorialGateFx).
+        public TutorialGateFx Fx;
     }
     private ZoneGate moveGate, drawGate, eraseGate;
     private RectTransform haruViewport;
@@ -81,6 +83,9 @@ public sealed partial class TutorialSequenceController : MonoBehaviour
         UpdateGate(moveGate, CurrentStep >= TutorialStep.Tutorial_02_Draw);
         UpdateGate(drawGate, CurrentStep >= TutorialStep.Tutorial_03_Erase);
         UpdateGate(eraseGate, CurrentStep >= TutorialStep.Tutorial_04_Obstacle);
+        ShowGate(moveGate);
+        ShowGate(drawGate);
+        ShowGate(eraseGate);
         if (!IsAuthority)
         {
             UpdateTutorialClient();
@@ -437,7 +442,23 @@ public sealed partial class TutorialSequenceController : MonoBehaviour
         wall.transform.SetPositionAndRotation(on.SurfaceToWorld(new Vector2(x, groundSurfaceY + 3f)), on.transform.rotation);
         wall.GetComponent<BoxCollider>().size = new Vector3(0.2f, 6f, 0.6f);
         IgnoreHaru(wall);
-        return new ZoneGate { Wall = wall, Surface = on, X = x };
+        TutorialGateFx fx = TutorialGateFx.Build(root, on, x, groundSurfaceY);
+        return new ZoneGate { Wall = wall, Surface = on, X = x, Fx = fx };
+    }
+
+    // The fence shows whether the gate is shut, and Dudu walking into it wiggles its padlock.
+    private void ShowGate(ZoneGate gate)
+    {
+        if (gate == null || gate.Fx == null) return;
+        bool shut = gate.Wall.activeSelf;
+        gate.Fx.SetClosed(shut);
+        if (!shut || dudu.CurrentSurface != gate.Surface) return;
+        float push = dudu.HorizontalInput;
+        float x = gate.Surface.WorldToSurface(dudu.transform.position).x;
+        float gap = x - gate.X;
+        // Up against it (within his half width and a bit) and still walking towards it.
+        if (Mathf.Abs(gap) < 0.6f && Mathf.Abs(push) > 0.01f && Mathf.Sign(push) == -Mathf.Sign(gap))
+            gate.Fx.Bump();
     }
 
     // Only Dudu is held back; Haru walks the 3D room in front of the wall. Deactivating a

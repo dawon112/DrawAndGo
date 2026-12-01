@@ -46,7 +46,10 @@ public static class CoopDisplaySettings
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void Initialize()
     {
-        if (!Application.isEditor && (PlayerPrefs.HasKey(ModeKey) || PlayerPrefs.HasKey(ResolutionKey)))
+        // A full screen that is not 16:9 (the exhibition's 3440x1440) starts out at the
+        // display's own shape, which the game and its UI are not laid out for.
+        if (!Application.isEditor && (PlayerPrefs.HasKey(ModeKey) || PlayerPrefs.HasKey(ResolutionKey) ||
+            (Screen.fullScreenMode != FullScreenMode.Windowed && !DisplayIsSixteenByNine())))
             ApplyResolution();
 
         CreateOverlay();
@@ -76,9 +79,47 @@ public static class CoopDisplaySettings
     {
         if (Application.isEditor) return;
 
-        Vector2Int size = Resolutions[ResolutionIndex];
         FullScreenMode mode = ModeIndex == 0 ? FullScreenMode.FullScreenWindow : FullScreenMode.Windowed;
+        Vector2Int size;
+        if (mode == FullScreenMode.Windowed)
+            size = Resolutions[ResolutionIndex];
+        else
+        {
+            // Full screen is always 16:9: the largest that fits the display, or the size picked
+            // in the settings if that is smaller. On a wider (or taller) display Unity scales it
+            // up to the screen with black bars at the sides, instead of the game stretching.
+            Vector2Int fit = LargestSixteenByNine();
+            size = PlayerPrefs.HasKey(ResolutionKey) && Resolutions[ResolutionIndex].x < fit.x
+                ? Resolutions[ResolutionIndex]
+                : fit;
+        }
         Screen.SetResolution(size.x, size.y, mode);
+    }
+
+    private static Vector2Int DisplaySize()
+    {
+        int width = Display.main.systemWidth, height = Display.main.systemHeight;
+        if (width <= 0 || height <= 0)
+        {
+            width = Screen.currentResolution.width;
+            height = Screen.currentResolution.height;
+        }
+        return new Vector2Int(width, height);
+    }
+
+    private static bool DisplayIsSixteenByNine()
+    {
+        Vector2Int display = DisplaySize();
+        return display.y > 0 && Mathf.Abs((float)display.x / display.y - 16f / 9f) < 0.02f;
+    }
+
+    private static Vector2Int LargestSixteenByNine()
+    {
+        Vector2Int display = DisplaySize();
+        int width = Mathf.Min(display.x, Mathf.FloorToInt(display.y * 16f / 9f));
+        // Even sizes scale more cleanly.
+        width -= width % 16;
+        return new Vector2Int(width, width / 16 * 9);
     }
 
     private static void CreateOverlay()

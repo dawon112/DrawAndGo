@@ -166,7 +166,9 @@ public sealed class DuduSurfaceMovement : MonoBehaviour
             // received state every packet can keep Dudu permanently in Jump.
             animator.speed = 1f;
             animator.SetFloat(SpeedId, state.speed);
-            animator.SetBool(GroundedId, state.grounded);
+            // Haru's copy of Dudu stands where Dudu's PC put him: with his feet on a line
+            // here too he is walking, whatever one sampled frame said.
+            animator.SetBool(GroundedId, state.grounded || HasFooting());
             int current = animator.GetCurrentAnimatorStateInfo(0).shortNameHash;
             if ((state.animation == DieStateId || state.animation == RebirthStateId) &&
                 current != state.animation && animator.HasState(0, state.animation))
@@ -175,6 +177,40 @@ public sealed class DuduSurfaceMovement : MonoBehaviour
     }
 
     public SpriteRenderer Visual => spriteRenderer;
+
+    // For the animation: is there something solid right under his feet (a line, the floor,
+    // a block)? A thin slice of his collider is swept a few centimetres down. The wall he walks
+    // on, Haru-only decor and anything he passes through do not count.
+    private const float FootingReach = 0.08f;
+    private static readonly RaycastHit[] FootingHits = new RaycastHit[8];
+
+    private bool HasFooting()
+    {
+        if (currentSurface == null) return false;
+        if (duduCollider == null) duduCollider = GetComponent<Collider>();
+        if (!(duduCollider is BoxCollider box) || !box.enabled) return false;
+        Vector3 up = currentSurface.Up.normalized;
+        Vector3 scale = transform.lossyScale;
+        Vector3 half = Vector3.Scale(box.size * 0.5f, new Vector3(Mathf.Abs(scale.x), Mathf.Abs(scale.y), Mathf.Abs(scale.z)));
+        Vector3 center = transform.TransformPoint(box.center);
+        // A slice at his feet, a little narrower than him, swept down.
+        const float Slice = 0.03f;
+        Vector3 start = center - up * (half.y - Slice - 0.01f);
+        Vector3 sliceHalf = new Vector3(half.x * 0.85f, Slice, half.z);
+        int count = Physics.BoxCastNonAlloc(start, sliceHalf, -up, FootingHits, transform.rotation,
+            FootingReach + 0.01f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+        for (int i = 0; i < count; i++)
+        {
+            Collider other = FootingHits[i].collider;
+            if (other == null || other == duduCollider || other.transform.IsChildOf(transform)) continue;
+            if (other.GetComponent<DuduSurface>() != null || other.GetComponentInParent<RoomOnlyDecor>() != null) continue;
+            if (Physics.GetIgnoreCollision(duduCollider, other) ||
+                Physics.GetIgnoreLayerCollision(gameObject.layer, other.gameObject.layer)) continue;
+            // Something he is already inside (distance 0) or a floor-like face below him.
+            if (FootingHits[i].distance <= 0f || Vector3.Dot(FootingHits[i].normal, up) >= 0.35f) return true;
+        }
+        return false;
+    }
 
     // The clear sequence walks Dudu from here on; nothing can hurt or move him any more.
     public void BeginCinematicWalk()
@@ -368,7 +404,13 @@ public sealed class DuduSurfaceMovement : MonoBehaviour
         if (animator != null)
         {
             animator.SetFloat(SpeedId, Mathf.Abs(horizontalInput));
-            animator.SetBool(GroundedId, Time.time - lastGroundedTime < 0.1f);
+            bool grounded = Time.time - lastGroundedTime < 0.1f;
+            // The contact that marks him grounded can lapse for a moment (he hovers a hair over
+            // the lines he follows); with his feet still on something he is walking, not in the air.
+            if (!grounded && currentSurface != null && body != null &&
+                Vector3.Dot(body.linearVelocity, currentSurface.Up.normalized) < 0.3f)
+                grounded = HasFooting();
+            animator.SetBool(GroundedId, grounded);
         }
     }
 

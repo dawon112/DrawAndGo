@@ -520,13 +520,20 @@ public sealed class DuduCameraController : MonoBehaviour
         item.placeKnown = true;
         item.placePosition = position;
         item.placeFacing = facing;
-        item.placeSurface = FindSurface(position, facing) ?? FindSurface(position, Vector3.zero);
+        // A drawn line faces out of the very wall it is on, so a wall back to back with it
+        // (facing the other way) is never its wall.
+        item.placeSurface = FindSurface(position, facing, item.stroke != null) ?? FindSurface(position, Vector3.zero);
         return item.placeSurface;
     }
 
     private DuduSurface FindSurface(Vector3 position) => FindSurface(position, Vector3.zero);
 
-    private DuduSurface FindSurface(Vector3 position, Vector3 facing)
+    // The wall a point is on. A wall that really contains it wins over one it is merely near:
+    // with a metre of slack at every edge, a line drawn just past the end of one wall used to
+    // tie with the wall in the same plane before it (1F Wall 12 and 1F Wall 6, the 1F walls under
+    // 2F ones) and went to whichever came first. On Dudu's page that wall lies elsewhere, so the
+    // line was cut away there while its colliders stayed: an invisible wall (2026-12-01).
+    private DuduSurface FindSurface(Vector3 position, Vector3 facing, bool sameSide = false)
     {
         DuduSurface best = null;
         float bestScore = float.PositiveInfinity;
@@ -535,14 +542,20 @@ public sealed class DuduCameraController : MonoBehaviour
         {
             DuduSurface surface = surfaces[i];
             if (surface == null) continue;
-            if (facing != Vector3.zero && Mathf.Abs(Vector3.Dot(facingDirection, surfaceFacings[i])) < 0.9f) continue;
+            if (facing != Vector3.zero)
+            {
+                float alignment = Vector3.Dot(facingDirection, surfaceFacings[i]);
+                if ((sameSide ? alignment : Mathf.Abs(alignment)) < 0.9f) continue;
+            }
             Vector3 relative = position - surfacePositions[i];
             Vector2 local = new Vector2(Vector3.Dot(relative, surfaceRights[i]), Vector3.Dot(relative, surfaceUps[i]));
             float planeDistance = Mathf.Abs(Vector3.Dot(relative, surfaceNormals[i]));
-            float outsideX = Mathf.Max(0f, Mathf.Abs(local.x) - surface.Width * 0.5f - 1f);
-            float outsideY = Mathf.Max(0f, Mathf.Abs(local.y) - surface.Height * 0.5f - 1f);
+            float outsideX = Mathf.Max(0f, Mathf.Abs(local.x) - surface.Width * 0.5f);
+            float outsideY = Mathf.Max(0f, Mathf.Abs(local.y) - surface.Height * 0.5f);
+            // Accepted with the slack as before, ranked by how far outside it really is.
+            if (planeDistance + Mathf.Max(0f, outsideX - 1f) + Mathf.Max(0f, outsideY - 1f) >= 1.5f) continue;
             float score = planeDistance + outsideX + outsideY;
-            if (score < bestScore && score < 1.5f) { best = surface; bestScore = score; }
+            if (score < bestScore) { best = surface; bestScore = score; }
         }
         return best;
     }
