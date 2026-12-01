@@ -200,8 +200,16 @@ public sealed class DuduHomingProjectile : MonoBehaviour
     // Dudu is hit only by the visible-tip test in FixedUpdate, never by this wide trigger.
     private void OnTriggerEnter(Collider other)
     {
-        if (other.GetComponentInParent<DrawingStroke>() != null)
+        if (BlocksBolt(other))
             EndWithBurst();
+    }
+
+    // A drawn line stops the bolt, except the one Dudu is standing on: a cloud below his
+    // path can still reach him, as it can see him (DuduHomingShooter).
+    private bool BlocksBolt(Collider other)
+    {
+        DrawingStroke stroke = other.GetComponentInParent<DrawingStroke>();
+        return stroke != null && (target == null || !target.IsStandingOn(stroke));
     }
 
     private void EndWithBurst()
@@ -225,7 +233,7 @@ public sealed class DuduHomingProjectile : MonoBehaviour
         // Include initial overlaps (e.g. a line drawn over a stationary missile).
         foreach (Collider other in Physics.OverlapSphere(center, radius, Physics.AllLayers, QueryTriggerInteraction.Collide))
         {
-            if (other.GetComponentInParent<DrawingStroke>() != null)
+            if (BlocksBolt(other))
                 return true;
         }
 
@@ -236,7 +244,7 @@ public sealed class DuduHomingProjectile : MonoBehaviour
         foreach (RaycastHit hit in Physics.SphereCastAll(
             center, radius, displacement / distance, distance, Physics.AllLayers, QueryTriggerInteraction.Collide))
         {
-            if (hit.collider.GetComponentInParent<DrawingStroke>() != null)
+            if (BlocksBolt(hit.collider))
                 return true;
         }
 

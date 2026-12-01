@@ -128,10 +128,10 @@ public sealed class MovingEraserObstacle : MonoBehaviour
         if (GameSession.Current != null && !GameSession.Current.IsHost)
         {
             if (StageStateSync.Active != null)
-                StageStateSync.Active.RequestErase(start, end, eraseRadius);
+                StageStateSync.Active.RequestErase(start, end, eraseRadius, surface.Normal.normalized);
             return;
         }
-        DrawingStroke.EraseAlongSegment(start, end, eraseRadius);
+        DrawingStroke.EraseAlongSegment(start, end, eraseRadius, surface.Normal.normalized);
     }
 
     private bool TouchesDuduAlongMove(Vector2 from, Vector2 to)

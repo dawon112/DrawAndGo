@@ -311,7 +311,9 @@ public sealed class HaruDrawingController : MonoBehaviour
         bool removed = false;
         foreach (DrawingStroke stroke in strokes)
         {
-            if (stroke != null && stroke.TryGetSqrDistance(point, eraserRadius, out _) &&
+            // Not the lines on the far side of a thin wall: they are as close, but another wall's.
+            if (stroke != null && Vector3.Dot(stroke.SurfaceNormal, surface.Normal) > 0.5f &&
+                stroke.TryGetSqrDistance(point, eraserRadius, out _) &&
                 stroke.Erase(point, eraserRadius))
             {
                 removed = true;

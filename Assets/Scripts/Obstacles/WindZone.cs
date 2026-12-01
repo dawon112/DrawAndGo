@@ -23,7 +23,7 @@ public sealed class WindZone : MonoBehaviour
     public bool TouchesStroke(DrawingStroke stroke, out Vector3 inside)
     {
         inside = default;
-        if (surface == null || Mathf.Abs(Vector3.Dot(stroke.SurfaceNormal.normalized, surface.Normal.normalized)) < 0.9f)
+        if (surface == null || Vector3.Dot(stroke.SurfaceNormal.normalized, surface.Normal.normalized) < 0.9f)
             return false;
         LineRenderer line = stroke.Line;
         int step = Mathf.Max(1, line.positionCount / 12);
@@ -84,7 +84,7 @@ public sealed class WindZone : MonoBehaviour
         {
             if (zone == null || zone.surface == null || !zone.Contains(worldPoint)) continue;
             Vector3 zoneNormal = zone.surface.Normal.normalized;
-            if (Mathf.Abs(Vector3.Dot(normalizedStrokeNormal, zoneNormal)) < 0.9f) continue;
+            if (Vector3.Dot(normalizedStrokeNormal, zoneNormal) < 0.9f) continue;
             float planeDistance = Mathf.Abs(Vector3.Dot(
                 worldPoint - zone.surface.transform.position,
                 zoneNormal));
@@ -117,7 +117,8 @@ public sealed class WindZone : MonoBehaviour
         {
             if (zone == null || zone.surface == null) continue;
             Vector3 normal = zone.surface.Normal.normalized;
-            if (Mathf.Abs(Vector3.Dot(strokeNormal, normal)) < 0.9f) continue;
+            // Only lines on the zone's own face of the wall (not the far side of a thin wall).
+            if (Vector3.Dot(strokeNormal, normal) < 0.9f) continue;
             if (zone.zoneCollider == null) zone.zoneCollider = zone.GetComponent<BoxCollider>();
             Vector2 direction = zone.windDirection.sqrMagnitude > 0f ? zone.windDirection.normalized : Vector2.right;
             Vector3 velocity = (zone.surface.Right.normalized * direction.x + zone.surface.Up.normalized * direction.y) * zone.windForce;

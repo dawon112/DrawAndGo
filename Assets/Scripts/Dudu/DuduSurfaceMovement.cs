@@ -178,6 +178,29 @@ public sealed class DuduSurfaceMovement : MonoBehaviour
 
     public SpriteRenderer Visual => spriteRenderer;
 
+    private static readonly Collider[] FeetOverlaps = new Collider[16];
+
+    // Is this drawn line the one Dudu is standing on (touching his feet)? A storm cloud below
+    // him must not lose sight of him behind the very line he walks on, nor its bolt burst on it.
+    public bool IsStandingOn(DrawingStroke stroke)
+    {
+        if (stroke == null || currentSurface == null) return false;
+        if (duduCollider == null) duduCollider = GetComponent<Collider>();
+        if (!(duduCollider is BoxCollider box) || !box.enabled) return false;
+        Vector3 up = currentSurface.Up.normalized;
+        Vector3 scale = transform.lossyScale;
+        Vector3 half = Vector3.Scale(box.size * 0.5f, new Vector3(Mathf.Abs(scale.x), Mathf.Abs(scale.y), Mathf.Abs(scale.z)));
+        Vector3 feet = transform.TransformPoint(box.center) - up * half.y;
+        // A slab around his soles: a little into him and a little below, the full depth of
+        // the lines in front of the wall.
+        int count = Physics.OverlapBoxNonAlloc(feet - up * 0.04f, new Vector3(half.x * 0.9f, 0.1f, half.z + 0.1f),
+            FeetOverlaps, transform.rotation, Physics.AllLayers, QueryTriggerInteraction.Collide);
+        for (int i = 0; i < count; i++)
+            if (FeetOverlaps[i] != null && FeetOverlaps[i].GetComponentInParent<DrawingStroke>() == stroke)
+                return true;
+        return false;
+    }
+
     // For the animation: is there something solid right under his feet (a line, the floor,
     // a block)? A thin slice of his collider is swept a few centimetres down. The wall he walks
     // on, Haru-only decor and anything he passes through do not count.
@@ -329,6 +352,101 @@ public sealed class DuduSurfaceMovement : MonoBehaviour
                 Physics.IgnoreCollision(duduCollider, other);
     }
 
+    // A thin wall can be two of Dudu's walls back to back (1F Walls 7 and 11, a 4 cm wall).
+    // Dudu on one face walks within centimetres of the other face, and what is there reached
+    // into his layer: route lines, blocks and fog placed on the other wall, and Haru's lines
+    // drawn on it (their colliders reach 5 cm behind the face they are drawn on). He stood on
+    // lines nobody could see. While he is on a wall with a wall behind it, the things placed on
+    // that back wall ("<wall> Objects") and the lines drawn on it do not touch him. Everything
+    // else is left as it was.
+    private static readonly System.Collections.Generic.List<DuduSurfaceMovement> Instances =
+        new System.Collections.Generic.List<DuduSurfaceMovement>();
+    private DuduSurface backFaceSurface;
+    private bool hasBackWall;
+    private readonly System.Collections.Generic.List<Collider> backFaceIgnored = new System.Collections.Generic.List<Collider>();
+
+    private void OnEnable()
+    {
+        if (!Instances.Contains(this)) Instances.Add(this);
+    }
+
+    private void OnDestroy() => Instances.Remove(this);
+
+    // A drawn line just made a new collider piece (DrawingStroke).
+    public static void NotifyStrokeCollider(Collider piece, Vector3 center, Vector3 strokeNormal)
+    {
+        foreach (DuduSurfaceMovement dudu in Instances)
+            if (dudu != null && dudu.hasBackWall) dudu.IgnoreIfBackFaceStroke(piece, center, strokeNormal);
+    }
+
+    private void IgnoreIfBackFaceStroke(Collider piece, Vector3 center, Vector3 strokeNormal)
+    {
+        if (piece == null || duduCollider == null || currentSurface == null) return;
+        // Drawn on the face that looks the other way, in the same thin wall.
+        Vector3 normal = currentSurface.Normal.normalized;
+        if (Vector3.Dot(strokeNormal.normalized, normal) > -0.9f) return;
+        if (Mathf.Abs(Vector3.Dot(center - currentSurface.transform.position, normal)) > 0.3f) return;
+        if (!OnThisPage(new Bounds(center, Vector3.one * 0.2f)) || Physics.GetIgnoreCollision(duduCollider, piece)) return;
+        Physics.IgnoreCollision(duduCollider, piece, true);
+        backFaceIgnored.Add(piece);
+    }
+
+    private bool OnThisPage(Bounds bounds)
+    {
+        // The back wall may be wider than this one: only what lies on this wall's page.
+        Vector2 a = currentSurface.WorldToSurface(bounds.min), b = currentSurface.WorldToSurface(bounds.max);
+        float halfWidth = currentSurface.Width * 0.5f, halfHeight = currentSurface.Height * 0.5f;
+        return Mathf.Max(a.x, b.x) > -halfWidth && Mathf.Min(a.x, b.x) < halfWidth &&
+            Mathf.Max(a.y, b.y) > -halfHeight && Mathf.Min(a.y, b.y) < halfHeight;
+    }
+
+    private void IgnoreBackFaceColliders()
+    {
+        if (duduCollider == null) duduCollider = GetComponent<Collider>();
+        if (duduCollider == null) return;
+        foreach (Collider ignored in backFaceIgnored)
+            if (ignored != null) Physics.IgnoreCollision(duduCollider, ignored, false);
+        backFaceIgnored.Clear();
+        backFaceSurface = currentSurface;
+        hasBackWall = false;
+        if (currentSurface == null) return;
+
+        Vector3 normal = currentSurface.Normal.normalized;
+        Vector3 origin = currentSurface.transform.position;
+        var backWalls = new System.Collections.Generic.Dictionary<string, DuduSurface>();
+        foreach (DuduSurface other in FindObjectsByType<DuduSurface>(FindObjectsInactive.Include))
+            if (other != currentSurface && Vector3.Dot(other.Normal.normalized, normal) < -0.9f &&
+                Mathf.Abs(Vector3.Dot(other.transform.position - origin, normal)) < 0.3f)
+                backWalls[other.name + " Objects"] = other;
+        if (backWalls.Count == 0) return;
+        hasBackWall = true;
+        // Bounds of a line made this frame are only right once transforms reach physics.
+        Physics.SyncTransforms();
+
+        foreach (Collider other in FindObjectsByType<Collider>(FindObjectsInactive.Include))
+        {
+            if (other == duduCollider) continue;
+            DrawingStroke stroke = other.GetComponentInParent<DrawingStroke>();
+            if (stroke != null)
+            {
+                IgnoreIfBackFaceStroke(other, other.bounds.center, stroke.SurfaceNormal);
+                continue;
+            }
+            if (!OnBackWall(other.transform, backWalls) || !OnThisPage(other.bounds) ||
+                Physics.GetIgnoreCollision(duduCollider, other))
+                continue;
+            Physics.IgnoreCollision(duduCollider, other, true);
+            backFaceIgnored.Add(other);
+        }
+    }
+
+    private static bool OnBackWall(Transform item, System.Collections.Generic.Dictionary<string, DuduSurface> backWalls)
+    {
+        for (Transform t = item; t != null; t = t.parent)
+            if (backWalls.ContainsKey(t.name)) return true;
+        return false;
+    }
+
     private void Awake()
     {
         body = GetComponent<Rigidbody>();
@@ -418,6 +536,8 @@ public sealed class DuduSurfaceMovement : MonoBehaviour
     {
         if (currentSurface == null || body == null)
             return;
+        if (currentSurface != backFaceSurface)
+            IgnoreBackFaceColliders();
         if (isRespawning)
             return;
 

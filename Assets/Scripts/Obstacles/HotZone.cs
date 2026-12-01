@@ -51,7 +51,9 @@ public sealed class HotZone : MonoBehaviour
         foreach (HotZone zone in ActiveZones)
         {
             if (zone == null || zone.surface == null) continue;
-            if (Mathf.Abs(Vector3.Dot(surfaceNormal.normalized, zone.surface.Normal.normalized)) < 0.9f) continue;
+            // The same face of the wall: a thin wall's other side (back to back, as 1F Walls 7
+            // and 11) is another wall, and its lines are not in this zone.
+            if (Vector3.Dot(surfaceNormal.normalized, zone.surface.Normal.normalized) < 0.9f) continue;
             // A parallel wall elsewhere in the room (same facing) is not this zone's wall.
             if (Mathf.Abs(Vector3.Dot(worldPoint - zone.surface.transform.position, zone.surface.Normal.normalized)) > MaxWallDistance) continue;
             if (!zone.Contains(worldPoint)) continue;
@@ -77,7 +79,7 @@ public sealed class HotZone : MonoBehaviour
         {
             if (zone == null || zone.surface == null) continue;
             Vector3 normal = zone.surface.Normal.normalized;
-            if (Mathf.Abs(Vector3.Dot(strokeNormal, normal)) < 0.9f) continue;
+            if (Vector3.Dot(strokeNormal, normal) < 0.9f) continue;
             if (zone.zoneCollider == null) zone.zoneCollider = zone.GetComponent<BoxCollider>();
             var shape = new ZoneShape(zone.surface.transform.position, normal, zone.transform.worldToLocalMatrix,
                 zone.zoneCollider.center, zone.zoneCollider.size * 0.5f, zone.fadeDuration);

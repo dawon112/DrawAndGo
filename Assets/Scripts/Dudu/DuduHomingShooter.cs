@@ -229,7 +229,10 @@ public sealed class DuduHomingShooter : MonoBehaviour
             Physics.AllLayers,
             QueryTriggerInteraction.Collide))
         {
-            if (hit.collider.GetComponentInParent<DrawingStroke>() != null)
+            DrawingStroke stroke = hit.collider.GetComponentInParent<DrawingStroke>();
+            // The line Dudu stands on does not hide him: walking on a line above the cloud,
+            // the sight line to him crosses it, and he was never seen (1F Wall 10).
+            if (stroke != null && !target.IsStandingOn(stroke))
                 return false;
         }
 

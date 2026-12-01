@@ -14,7 +14,8 @@ public sealed class StageStateSync : MonoBehaviour
     private const string ReadyMessage = "StageReadyV1";
     private const string StrokeMessage = "StageStrokeV1";
     private const string WorldMessage = "StageWorldV1";
-    private const string EraseMessage = "StageEraseV1";
+    // V2 adds the face being rubbed, so a thin wall's far side is not erased with it.
+    private const string EraseMessage = "StageEraseV2";
     private const int ChunkPoints = 16;
     private const float MaxRequestedEraseRadius = 1f;
 
@@ -105,13 +106,14 @@ public sealed class StageStateSync : MonoBehaviour
     }
 
     // Client side: hazards simulated here ask the host to erase, which owns strokes.
-    public void RequestErase(Vector3 start, Vector3 end, float radius)
+    public void RequestErase(Vector3 start, Vector3 end, float radius, Vector3 facing)
     {
         if (network == null || network.IsHost || !ready || !network.IsConnectedClient) return;
-        using var writer = new FastBufferWriter(sizeof(float) * 7, Allocator.Temp);
+        using var writer = new FastBufferWriter(sizeof(float) * 10, Allocator.Temp);
         writer.WriteValueSafe(start);
         writer.WriteValueSafe(end);
         writer.WriteValueSafe(radius);
+        writer.WriteValueSafe(facing);
         network.CustomMessagingManager.SendNamedMessage(
             EraseMessage, NetworkManager.ServerClientId, writer, NetworkDelivery.ReliableSequenced);
     }
@@ -119,13 +121,14 @@ public sealed class StageStateSync : MonoBehaviour
     private void OnEraseRequest(ulong sender, FastBufferReader reader)
     {
         if (!network.IsHost || !ready || !ValidSender(sender) ||
-            !reader.TryBeginRead(sizeof(float) * 7)) return;
+            !reader.TryBeginRead(sizeof(float) * 10)) return;
         reader.ReadValueSafe(out Vector3 start);
         reader.ReadValueSafe(out Vector3 end);
         reader.ReadValueSafe(out float radius);
+        reader.ReadValueSafe(out Vector3 facing);
         radius = Mathf.Clamp(radius, 0.01f, MaxRequestedEraseRadius);
         // Push the result at once so the hole follows the eraser without a tick of delay.
-        if (DrawingStroke.EraseAlongSegment(start, end, radius)) SendStrokes();
+        if (DrawingStroke.EraseAlongSegment(start, end, radius, facing)) SendStrokes();
     }
 
     private static string Path(Transform target) => target.parent == null

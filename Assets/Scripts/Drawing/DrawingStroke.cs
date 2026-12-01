@@ -418,7 +418,9 @@ public sealed class DrawingStroke : MonoBehaviour
 
     // Erases every stroke touched by a circle swept from start to end. Strokes and
     // fragments are tracked in one list so each piece is split at most once per point.
-    public static bool EraseAlongSegment(Vector3 start, Vector3 end, float radius)
+    // `facing`: the wall face being rubbed (its outward normal). Lines on the far side of a thin
+    // wall are as close as lines on this side, but they are another wall's; they are left alone.
+    public static bool EraseAlongSegment(Vector3 start, Vector3 end, float radius, Vector3 facing = default)
     {
         var strokes = new List<DrawingStroke>(FindObjectsByType<DrawingStroke>());
         var created = new List<DrawingStroke>();
@@ -432,7 +434,8 @@ public sealed class DrawingStroke : MonoBehaviour
             for (int i = strokes.Count - 1; i >= 0; i--)
             {
                 DrawingStroke stroke = strokes[i];
-                if (stroke == null || stroke.isErased || stroke.IsNetworkMirror)
+                if (stroke == null || stroke.isErased || stroke.IsNetworkMirror ||
+                    (facing != Vector3.zero && Vector3.Dot(stroke.surfaceNormal, facing) < 0.5f))
                     strokes.RemoveAt(i);
                 else if (stroke.Erase(point, radius, created))
                 {
@@ -617,7 +620,8 @@ public sealed class DrawingStroke : MonoBehaviour
             return;
 
         BoxCollider collider = colliderSegments[index];
-        if (collider == null)
+        bool created = collider == null;
+        if (created)
         {
             GameObject newSegment = new GameObject($"ColliderSegment_{index:000}");
             newSegment.layer = strokeLayer;
@@ -634,6 +638,10 @@ public sealed class DrawingStroke : MonoBehaviour
             length + colliderThickness * 0.5f,
             colliderThickness,
             colliderDepth);
+        // On a thin wall the piece reaches through to the face behind; Dudu there must not
+        // stand on it (DuduSurfaceMovement).
+        if (created)
+            DuduSurfaceMovement.NotifyStrokeCollider(collider, (start + end) * 0.5f, surfaceNormal);
     }
 
     private static Vector3 ClosestPointOnSegment(Vector3 point, Vector3 start, Vector3 end)
