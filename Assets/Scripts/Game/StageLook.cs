@@ -23,6 +23,9 @@ public sealed class StageLook : ScriptableObject
     // are closed boxes and the walls would block the sun entirely.
     public LightShadows sunShadows = LightShadows.Soft;
     [Range(0f, 1f)] public float sunShadowStrength = 0.9f;
+    [Tooltip("In a stage without windows the sun has no shadows (the walls would block it all), so it " +
+             "lights every surface alike; this share of it keeps the lamps the light of the room.")]
+    [Range(0f, 1f)] public float closedRoomSunLevel = 0.4f;
 
     [Header("Ambient light (the shade: soft lavender, as on the key visual's left wall)")]
     public Color ambientSky = new Color(0.72f, 0.65f, 0.7f);
@@ -33,6 +36,10 @@ public sealed class StageLook : ScriptableObject
 
     [Header("Ceiling lamps (pools of light)")]
     public Color lampColor = new Color(1f, 0.8f, 0.58f);
+    [Tooltip("Lamps on an upper floor (the drawing room upstairs): a clearer, studio-like light, so the floors feel apart.")]
+    public Color upperLampColor = new Color(1f, 0.9f, 0.78f);
+    [Tooltip("Lamps this high or more count as an upper floor's.")]
+    public float upperFloorHeight = 7f;
     [Min(0f)] public float lampIntensity = 52f;
     [Min(0.1f)] public float lampRange = 9f;
     [Range(1f, 179f)] public float lampOuterAngle = 132f;
@@ -105,7 +112,7 @@ public sealed class StageLook : ScriptableObject
         {
             if (light.type != LightType.Directional) continue;
             light.color = sunColor;
-            light.intensity = sunIntensity;
+            light.intensity = hasWindows ? sunIntensity : sunIntensity * closedRoomSunLevel;
             light.transform.rotation = Quaternion.Euler(sunRotation);
             light.shadows = hasWindows ? sunShadows : LightShadows.None;
             light.shadowStrength = sunShadowStrength;

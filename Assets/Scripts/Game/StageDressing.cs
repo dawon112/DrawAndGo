@@ -59,6 +59,14 @@ public sealed class StageDressing : MonoBehaviour
         foreach (Light light in roomLights)
             if (light != null) light.enabled = isHaruView;
         if (look == null) return;
+        // In a room without windows the sun is turned down for Haru (the lamps light the room);
+        // Dudu's page keeps it whole, so the paper stays as bright as it was.
+        bool hasWindows = false;
+        foreach (RoomOnlyDecor decor in FindObjectsByType<RoomOnlyDecor>())
+            hasWindows |= decor.letsSunIn;
+        foreach (Light light in FindObjectsByType<Light>())
+            if (light.type == LightType.Directional)
+                light.intensity = isHaruView && !hasWindows ? look.sunIntensity * look.closedRoomSunLevel : look.sunIntensity;
         float strength = isHaruView ? look.ambientStrength : 1f;
         RenderSettings.ambientSkyColor = look.ambientSky * strength;
         RenderSettings.ambientEquatorColor = look.ambientEquator * strength;
@@ -136,7 +144,7 @@ public sealed class StageDressing : MonoBehaviour
             light.innerSpotAngle = look.lampInnerAngle;
             light.range = look.lampRange;
             light.intensity = look.lampIntensity * level;
-            light.color = look.lampColor;
+            light.color = position.y >= look.upperFloorHeight ? look.upperLampColor : look.lampColor;
             light.shadows = look.lampShadows;
             light.shadowStrength = 0.8f;
             light.shadowNearPlane = 0.2f;
@@ -181,7 +189,59 @@ public sealed class StageDressing : MonoBehaviour
             light.shadows = LightShadows.Soft;
             light.shadowStrength = 0.7f;
             RegisterRoomLight(light);
+            AddSunDust(light);
         }
+    }
+
+    // A few motes of dust drifting slowly in the sunbeam: small, faint, few. Haru's room only.
+    private void AddSunDust(Light sun)
+    {
+        GameObject holder = new GameObject("Sun Dust");
+        holder.transform.SetParent(transform, false);
+        holder.AddComponent<RoomOnlyDecor>();
+        // Halfway down the beam, where it crosses the room.
+        Vector3 floorHit = Physics.Raycast(sun.transform.position, sun.transform.forward, out RaycastHit hit, sun.range, ~0, QueryTriggerInteraction.Ignore)
+            ? hit.point : sun.transform.position + sun.transform.forward * sun.range * 0.6f;
+        holder.transform.position = Vector3.Lerp(sun.transform.position, floorHit, 0.55f);
+        holder.transform.rotation = Quaternion.LookRotation(sun.transform.forward);
+
+        ParticleSystem dust = holder.AddComponent<ParticleSystem>();
+        dust.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+        ParticleSystem.MainModule main = dust.main;
+        main.duration = 10f;
+        main.loop = true;
+        main.startLifetime = new ParticleSystem.MinMaxCurve(6f, 9f);
+        main.startSpeed = new ParticleSystem.MinMaxCurve(0.01f, 0.04f);
+        main.startSize = new ParticleSystem.MinMaxCurve(0.02f, 0.045f);
+        main.startColor = new Color(1f, 0.93f, 0.78f, 0.5f);
+        main.maxParticles = 60;
+        main.simulationSpace = ParticleSystemSimulationSpace.World;
+        main.prewarm = true;
+        ParticleSystem.EmissionModule emission = dust.emission;
+        emission.rateOverTime = 6f;
+        ParticleSystem.ShapeModule shape = dust.shape;
+        shape.shapeType = ParticleSystemShapeType.Box;
+        shape.scale = new Vector3(2.4f, 2.4f, Vector3.Distance(sun.transform.position, floorHit) * 0.7f);
+        ParticleSystem.NoiseModule noise = dust.noise;
+        noise.enabled = true;
+        noise.strength = 0.06f;
+        noise.frequency = 0.25f;
+        noise.scrollSpeed = 0.05f;
+        ParticleSystem.ColorOverLifetimeModule fade = dust.colorOverLifetime;
+        fade.enabled = true;
+        Gradient gradient = new Gradient();
+        gradient.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+            new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.25f), new GradientAlphaKey(1f, 0.7f), new GradientAlphaKey(0f, 1f) });
+        fade.color = gradient;
+
+        ParticleSystemRenderer art = holder.GetComponent<ParticleSystemRenderer>();
+        Sprite soft = FxArt.Get(FxShape.Soft);
+        Material material = new Material(FxArt.SolidMaterial) { name = "Sun Dust" };
+        if (soft != null) material.mainTexture = soft.texture;
+        art.sharedMaterial = material;
+        art.shadowCastingMode = ShadowCastingMode.Off;
+        art.receiveShadows = false;
+        dust.Play();
     }
 
     // A soft pool of light on the wall around each obstacle: where the eye should go, and a hint
