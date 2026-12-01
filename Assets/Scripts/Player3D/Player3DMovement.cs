@@ -14,6 +14,11 @@ public sealed class Player3DMovement : MonoBehaviour
     private CharacterController controller;
     private float verticalVelocity;
 
+    // Read by the first-person hand's motion (HaruHandMotion).
+    public Vector3 Velocity => controller != null ? controller.velocity : Vector3.zero;
+    public bool IsGrounded => controller != null && controller.isGrounded;
+    public float WalkSpeed => moveSpeed;
+
     private void Awake()
     {
         controller = GetComponent<CharacterController>();

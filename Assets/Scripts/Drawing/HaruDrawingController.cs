@@ -62,6 +62,8 @@ public sealed class HaruDrawingController : MonoBehaviour
     // Dudu's 2D view shows Haru's cursor only while this is true.
     public bool ShowsDrawCursor => isActiveAndEnabled && HasValidSurfaceAim && CanDrawAtCurrentAim;
     public bool IsDrawing => isActiveAndEnabled && currentStroke != null && CanDrawAtCurrentAim;
+    // The eraser is rubbing on a wall this frame (for the first-person hand's motion).
+    public bool IsErasing { get; private set; }
     // Crayon is unlimited. Keep these public values full as well so the arm,
     // gauges and any other external consumers never display depletion.
     public float CrayonNormalized => 1f;
@@ -82,6 +84,7 @@ public sealed class HaruDrawingController : MonoBehaviour
 
     private void Update()
     {
+        IsErasing = false;
         if (SettingsPopupController.IsAnyOpen)
         {
             EndStroke();
@@ -164,6 +167,7 @@ public sealed class HaruDrawingController : MonoBehaviour
         {
             EndStroke();
             EraseStrokeParts(surface, point);
+            IsErasing = true;
         }
         else if (!CanUseCrayon)
             EndStroke();

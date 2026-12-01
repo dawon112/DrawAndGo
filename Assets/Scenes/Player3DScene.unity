@@ -53509,6 +53509,7 @@ GameObject:
   - component: {fileID: 1100589744}
   - component: {fileID: 3000000003}
   - component: {fileID: 3000000008}
+  - component: {fileID: 3000000011}
   m_Layer: 0
   m_Name: First Person Camera
   m_TagString: MainCamera
@@ -102825,6 +102826,45 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cb96faff485b98b4a9e6815d995e15a5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DuduMoveFeedback
+--- !u!114 &3000000011
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1100589742}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: df1c09f951fc8ae4da5c145bf0592fcc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::HaruHandMotion
+  strength: 1.8
+  breathHeight: 0.0035
+  breathTilt: 0.6
+  breathPeriod: 3.4
+  bobSide: 0.006
+  bobHeight: 0.007
+  bobRoll: 1.2
+  bobPerMetre: 0.34
+  bobBlendTime: 0.18
+  strafeLean: 0.006
+  swayPerTurn: 1.4
+  maxSway: 3
+  swayReturnTime: 0.14
+  drawReach: 0.018
+  drawWrist: 2.5
+  drawShake: 0.0009
+  drawBlendTime: 0.09
+  eraseRub: 0.008
+  eraseRoll: 3
+  eraseRate: 4.5
+  jumpKick: 0.07
+  landKick: 0.13
+  springStiffness: 140
+  springDamping: 16
+  switchDip: 0.035
+  switchTilt: 10
+  switchTime: 0.3
 --- !u!1 &300811464499401406
 GameObject:
   m_ObjectHideFlags: 0

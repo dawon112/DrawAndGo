@@ -23,6 +23,9 @@ public sealed class HaruDrawingArm : MonoBehaviour
     private float crayonSourceLength = 1f;
     private bool crayonFollowsHand;
     private HaruHeldTool heldTool;
+    // The procedural motion (breathing, bob, sway, drawing...): it only works out an offset;
+    // this script applies it to the arm's pivot after solving the arm, so one script moves it.
+    private HaruHandMotion motion;
     // Shoulder rotation the first-person grip was tuned with (upper arm and forearm: identity).
     private static readonly Quaternion FirstPersonClavicle = new Quaternion(0f, -0.07280299f, 0f, 0.99734634f);
     private Quaternion upperRest, forearmRest, handRest;
@@ -72,6 +75,8 @@ public sealed class HaruDrawingArm : MonoBehaviour
         }
         view.nearClipPlane = 0.08f;
         smoothedHandViewport = restHand;
+        motion = GetComponent<HaruHandMotion>();
+        if (motion == null) motion = gameObject.AddComponent<HaruHandMotion>();
     }
 
     private bool CreateRiggedFirstPersonArm(Transform haruVisual)
@@ -245,6 +250,9 @@ public sealed class HaruDrawingArm : MonoBehaviour
     private void LateUpdate()
     {
         if (rigRoot == null || hand == null) return;
+        // The arm is solved at rest (the pivot back on the camera), then the motion is added.
+        armRoot.localPosition = Vector3.zero;
+        armRoot.localRotation = Quaternion.identity;
 
         float blend = 1f - Mathf.Exp(-12f * Time.deltaTime);
         visibility = Mathf.Lerp(visibility, view.enabled ? 1f : 0f, blend);
@@ -278,6 +286,16 @@ public sealed class HaruDrawingArm : MonoBehaviour
         Vector3 crayonTip = ViewportPoint(gripViewport + crayonDirection * visibleLength, 0.70f);
         Vector3 crayonBack = ViewportPoint(gripViewport - crayonDirection * 0.035f, 0.70f);
         if (!crayonFollowsHand) PositionCrayon(crayonBack, crayonTip);
+
+        // The hand's motion turns the whole arm about the shoulder (so the hand travels on
+        // screen) and shifts it a little. Only the look moves: drawing aims from the camera.
+        if (motion != null)
+        {
+            Vector3 shoulder = ViewportPoint(restShoulder, 0.64f);
+            Quaternion turn = motion.Rotation;
+            armRoot.localRotation = turn;
+            armRoot.localPosition = shoulder - turn * shoulder + motion.Position;
+        }
     }
 
     // Turns the whole arm, rigidly, about the shoulder-to-hand line. No bone twists
