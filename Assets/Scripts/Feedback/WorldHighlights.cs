@@ -22,7 +22,7 @@ public sealed class StarShineFx : MonoBehaviour
         if (art == null || glow == null) return;
         phase = UnityEngine.Random.value * 6f;
         float scaleBack = 1f / Mathf.Max(0.0001f, Mathf.Abs(art.transform.lossyScale.x));
-        halo = NewGlow("Star Halo", glow, -3, 2.2f * scaleBack);
+        halo = NewGlow("Star Halo", glow, -3, 1.8f * scaleBack);
         core = NewGlow("Star Core", glow, -2, 1f * scaleBack);
         rim = FxArt.NewOverlay(art, "Star Rim", -1, 1.16f);
         nextSparkle = Time.time + UnityEngine.Random.value;
@@ -46,10 +46,11 @@ public sealed class StarShineFx : MonoBehaviour
         if (art == null || halo == null) return;
         float wave = Mathf.Sin(Time.time * 2.4f + phase) * 0.5f + 0.5f;
         Color wide = Halo;
-        wide.a = Mathf.Lerp(0.3f, 0.5f, wave);
+        // Soft enough that the star stays the clearest thing in its glow.
+        wide.a = Mathf.Lerp(0.16f, 0.26f, wave);
         halo.color = wide;
         Color center = Core;
-        center.a = Mathf.Lerp(0.55f, 0.85f, wave);
+        center.a = Mathf.Lerp(0.22f, 0.36f, wave);
         core.color = center;
         FxArt.Sync(rim, art, new Color(Rim.r, Rim.g, Rim.b, 0.95f));
 

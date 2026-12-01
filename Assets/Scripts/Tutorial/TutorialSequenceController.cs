@@ -439,8 +439,9 @@ public sealed partial class TutorialSequenceController : MonoBehaviour
         // Off the drawing raycasts, so Haru can still draw across where the gate stands.
         wall.layer = LayerMask.NameToLayer("Ignore Raycast");
         wall.transform.SetParent(root, false);
-        wall.transform.SetPositionAndRotation(on.SurfaceToWorld(new Vector2(x, groundSurfaceY + 3f)), on.transform.rotation);
-        wall.GetComponent<BoxCollider>().size = new Vector3(0.2f, 6f, 0.6f);
+        // The whole height of the wall, floor to top, like its look.
+        wall.transform.SetPositionAndRotation(on.SurfaceToWorld(new Vector2(x, 0f)), on.transform.rotation);
+        wall.GetComponent<BoxCollider>().size = new Vector3(0.2f, on.Height, 0.6f);
         IgnoreHaru(wall);
         TutorialGateFx fx = TutorialGateFx.Build(root, on, x, groundSurfaceY);
         return new ZoneGate { Wall = wall, Surface = on, X = x, Fx = fx };

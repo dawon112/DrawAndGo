@@ -458,7 +458,8 @@ public sealed class DuduCameraController : MonoBehaviour
         string sourceName = source.gameObject.name;
         if (source is SkinnedMeshRenderer || source.transform.IsChildOf(proxyRoot) ||
             sourceName == "Room Wall 6 - Closure" || sourceName.StartsWith("START") ||
-            sourceName.StartsWith("SECTION") || source.GetComponentInParent<RoomOnlyDecor>() != null)
+            sourceName.StartsWith("SECTION") || source.GetComponentInParent<RoomOnlyDecor>() != null ||
+            IsFloorOrCeiling(source.transform))
         {
             neverProxied.Add(source);
             return;
@@ -495,6 +496,27 @@ public sealed class DuduCameraController : MonoBehaviour
         item.surface = sourceSurface;
         visualProxies.Add(item);
         proxiedSources.Add(source);
+    }
+
+    // The room's floors and ceilings (and the rims of holes in them) are not on any wall, but a
+    // slab meets the walls along their top and bottom edges, so a narrow one could pass for a
+    // thing on a wall and showed up as a strip of wooden floor along the top or bottom of Dudu's
+    // page. They stay solid; they are just never drawn there. By name, as the stage builder and
+    // the tutorial name them.
+    private static bool IsFloorOrCeiling(Transform item)
+    {
+        for (Transform at = item; at != null; at = at.parent)
+        {
+            string name = at.name;
+            if (name == "Floor" || name == "Ceiling" || name == "Ceilings" || name == "Hole Edges" ||
+                name == "Floor And Ceiling" || name == "Door Landing" ||
+                name.StartsWith("1F Floor") || name.StartsWith("2F Floor") ||
+                name.StartsWith("1F Ceiling") || name.StartsWith("2F Ceiling"))
+                return true;
+            // The tutorial's slabs: Floor1, Floor2, ...
+            if (name.Length > 5 && name.StartsWith("Floor") && char.IsDigit(name[5])) return true;
+        }
+        return false;
     }
 
     // A drawn stroke knows which way its wall faces. Near a corner its points are close to both

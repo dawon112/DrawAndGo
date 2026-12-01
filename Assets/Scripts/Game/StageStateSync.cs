@@ -63,6 +63,9 @@ public sealed class StageStateSync : MonoBehaviour
         public Pose[] movers, erasers, projectiles;
         public float[] cloudCharge, eraserAim;
         public bool doorOpen, clear;
+        // Dudu's PC: how many times he has been held at a star barrier, and the last one's index
+        // (StarHints), so Haru's PC can tell her a star is still out.
+        public int starNudge, starNudgeGroup = -1;
     }
 
     private IEnumerator Start()
@@ -174,6 +177,8 @@ public sealed class StageStateSync : MonoBehaviour
             };
             if (dudu != null) state.duduVisual = dudu.CaptureNetworkVisual();
             state.collected = CollectedMask();
+            state.starNudge = StarHints.NudgeSerial;
+            state.starNudgeGroup = StarHints.NudgeGroup;
             for (int i = 0; i < movers.Length; i++) state.movers[i] = Pose.Capture(movers[i].transform);
             for (int i = 0; i < erasers.Length; i++)
             {
@@ -309,6 +314,7 @@ public sealed class StageStateSync : MonoBehaviour
             if (state.clear) level.ApplyRemoteClear();
             return;
         }
+        StarHints.ReceiveNudge(state.starNudge, state.starNudgeGroup);
         if (state.movers == null || state.movers.Length != movers.Length ||
             state.erasers == null || state.erasers.Length != erasers.Length ||
             state.projectiles == null || state.projectiles.Length != shooters.Length) return;
