@@ -131,16 +131,16 @@ MonoBehaviour:
   surface: {fileID: 0}
   target: {fileID: 0}
   surfacePosition: {x: -1, y: 1.5}
-  fireInterval: 2.5
-  firstShotDelay: 1
+  fireInterval: 6.02
+  firstShotDelay: 1.51
   attackRange: 4
   fireSound: {fileID: 0}
   fireSoundVolume: 0.85
   projectilePrefab: {fileID: 100000, guid: 7a6f8b69af674d13aa58a7ec34104e76, type: 3}
-  projectileSpeed: 1.6
+  projectileSpeed: 1.23
   projectileTurnSpeed: 180
   projectileLifetime: 8
-  projectileScale: {x: 0.12, y: 0.12, z: 0.12}
+  projectileScale: {x: 0.1, y: 0.1, z: 0.1}
   projectileMaterial: {fileID: 2100000, guid: 7df8e190159d34c48803da18ceb3d8a7, type: 2}
   lightningSpawnPoint: {fileID: 0}
   projectileMaxHorizontalReach: 0
