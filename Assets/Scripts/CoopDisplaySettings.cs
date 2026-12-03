@@ -46,10 +46,10 @@ public static class CoopDisplaySettings
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void Initialize()
     {
-        // A full screen that is not 16:9 (the exhibition's 3440x1440) starts out at the
-        // display's own shape, which the game and its UI are not laid out for.
+        // Full screen fills the display whatever its shape (the exhibition's 3440x1440 too):
+        // set it again at start in case an older build left a 16:9 size with black bars.
         if (!Application.isEditor && (PlayerPrefs.HasKey(ModeKey) || PlayerPrefs.HasKey(ResolutionKey) ||
-            (Screen.fullScreenMode != FullScreenMode.Windowed && !DisplayIsSixteenByNine())))
+            Screen.fullScreenMode != FullScreenMode.Windowed))
             ApplyResolution();
 
         CreateOverlay();
@@ -85,13 +85,14 @@ public static class CoopDisplaySettings
             size = Resolutions[ResolutionIndex];
         else
         {
-            // Full screen is always 16:9: the largest that fits the display, or the size picked
-            // in the settings if that is smaller. On a wider (or taller) display Unity scales it
-            // up to the screen with black bars at the sides, instead of the game stretching.
-            Vector2Int fit = LargestSixteenByNine();
-            size = PlayerPrefs.HasKey(ResolutionKey) && Resolutions[ResolutionIndex].x < fit.x
-                ? Resolutions[ResolutionIndex]
-                : fit;
+            // Full screen fills the whole display in its own shape, no black bars: the cameras
+            // show more at the sides and the UI keeps its 16:9 layout (UiAspectFit). A size
+            // picked in the settings sets the height (lighter to draw), widened to the display.
+            Vector2Int display = DisplaySize();
+            size = display;
+            int pickedHeight = Resolutions[ResolutionIndex].y;
+            if (PlayerPrefs.HasKey(ResolutionKey) && pickedHeight < display.y)
+                size = new Vector2Int(Mathf.RoundToInt(pickedHeight * (float)display.x / display.y), pickedHeight);
         }
         Screen.SetResolution(size.x, size.y, mode);
     }
@@ -105,21 +106,6 @@ public static class CoopDisplaySettings
             height = Screen.currentResolution.height;
         }
         return new Vector2Int(width, height);
-    }
-
-    private static bool DisplayIsSixteenByNine()
-    {
-        Vector2Int display = DisplaySize();
-        return display.y > 0 && Mathf.Abs((float)display.x / display.y - 16f / 9f) < 0.02f;
-    }
-
-    private static Vector2Int LargestSixteenByNine()
-    {
-        Vector2Int display = DisplaySize();
-        int width = Mathf.Min(display.x, Mathf.FloorToInt(display.y * 16f / 9f));
-        // Even sizes scale more cleanly.
-        width -= width % 16;
-        return new Vector2Int(width, width / 16 * 9);
     }
 
     private static void CreateOverlay()
