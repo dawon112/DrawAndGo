@@ -414,10 +414,19 @@ public sealed class DuduSurfaceMovement : MonoBehaviour
         Vector3 normal = currentSurface.Normal.normalized;
         Vector3 origin = currentSurface.transform.position;
         var backWalls = new System.Collections.Generic.Dictionary<string, DuduSurface>();
+        // Two real walls, each with its own wall collider. A logical surface laid on the other
+        // side of a wall (the tutorial's door-side surface, standing in for Wall11 the other
+        // way round) has none: it walks on that wall's own objects, which must stay solid.
+        Collider ownWall = currentSurface.GetComponent<Collider>();
+        if (ownWall == null) return;
         foreach (DuduSurface other in FindObjectsByType<DuduSurface>(FindObjectsInactive.Include))
-            if (other != currentSurface && Vector3.Dot(other.Normal.normalized, normal) < -0.9f &&
+        {
+            Collider otherWall = other.GetComponent<Collider>();
+            if (other != currentSurface && otherWall != null && otherWall != ownWall &&
+                Vector3.Dot(other.Normal.normalized, normal) < -0.9f &&
                 Mathf.Abs(Vector3.Dot(other.transform.position - origin, normal)) < 0.3f)
                 backWalls[other.name + " Objects"] = other;
+        }
         if (backWalls.Count == 0) return;
         hasBackWall = true;
         // Bounds of a line made this frame are only right once transforms reach physics.
