@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>Follow My Line — 홍보영상 미리보기</title>
+<style>
+  html, body { margin: 0; background: #2b2420; color: #f6eedc; font: 14px system-ui, sans-serif; }
+  #c { display: block; width: min(100vw, calc((100vh - 52px) * 16 / 9)); aspect-ratio: 16 / 9; margin: 0 auto; background: #f6eedc; }
+  #bar { display: flex; gap: 10px; align-items: center; width: min(100vw, calc((100vh - 52px) * 16 / 9)); margin: 8px auto 0; box-sizing: border-box; padding: 0 8px; }
+  #bar input[type=range] { flex: 1; }
+  #bar button, #bar select { background: #f6eedc; color: #4a3426; border: 0; border-radius: 6px; padding: 6px 12px; font: inherit; cursor: pointer; }
+  #time { font-variant-numeric: tabular-nums; min-width: 4.5em; }
+  #msg { text-align: center; color: #ffb38a; }
+  body.export #bar, body.export #msg { display: none; }
+  body.export #c { width: 1920px; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<div id="bar">
+  <button id="play">▶ 재생</button>
+  <input id="seek" type="range" min="0" max="47.4" step="0.0333" value="0">
+  <span id="time">0.00s</span>
+  <select id="jump"></select>
+  <label><input id="snd" type="checkbox" checked> 소리</label>
+</div>
+<div id="msg"></div>
+<script src="promo.js"></script>
+</body>
+</html>

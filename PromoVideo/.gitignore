@@ -1,0 +1,6 @@
+_cache/
+out/
+assets/haru3d/*/
+clips/*
+!clips/clips.json
+__pycache__/
