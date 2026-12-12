@@ -8,7 +8,7 @@
 
 - 생성형 AI를 **기획, 코드, 그림, 3D 모델, 소리, 영상**에 썼다. 쓴 도구는 중간 기획서 26번 슬라이드에 처음부터 밝혀 두었다.
 - 코드는 팀원 세 명 모두 **Codex**와 **Claude Code**의 보조를 받았다. 처음에는 직접 짜서 커밋했고, 개발이 진행되면서 Codex와 Claude Code로 작업한 뒤 커밋하는 방식으로 바뀌었다.
-- 머지를 뺀 전체 커밋 112개 중 **50개**에 Claude Code 공동 작성 표기(`Co-Authored-By: Claude`)가 남아 있다. Codex로 작업한 커밋에는 이런 표기가 자동으로 남지 않아서, 실제로 AI 보조를 받은 커밋은 50개보다 많다.
+- 전시 버전(2026-12-04)까지 머지를 뺀 전체 커밋 111개 중 **50개**에 Claude Code 공동 작성 표기(`Co-Authored-By: Claude`)가 남아 있다. Codex로 작업한 커밋에는 이런 표기가 자동으로 남지 않아서, 실제로 AI 보조를 받은 커밋은 50개보다 많다.
 - 게임 **안에서** 생성형 AI가 돌아가지는 않는다. 플레이 중에 AI API를 부르지 않고, API 키도 없다.
 
 ## 2. 사용한 도구
@@ -32,10 +32,10 @@
 
 ### 3-1. 코드
 
-Claude Code 표기 커밋 50개를 영역별로 나눴다. 전체 목록은 아래 명령으로 볼 수 있다.
+전시 버전(2026-12-04)까지의 Claude Code 표기 커밋 50개를 영역별로 나눴다. 전체 목록은 아래 명령으로 볼 수 있다. 커밋 수는 모든 브랜치 기준이고, 12/11 이후 제출 문서 작업 커밋은 세지 않았다.
 
 ```powershell
-git log --all --no-merges --grep="Co-Authored-By: Claude" --format="%h %ad %an %s" --date=short
+git log --branches --remotes --no-merges --until=2026-12-05 --grep="Co-Authored-By: Claude" --format="%h %ad %an %s" --date=short
 ```
 
 | 영역 | 주요 커밋 | 내용 |
@@ -50,7 +50,7 @@ git log --all --no-merges --grep="Co-Authored-By: Claude" --format="%h %ad %an %
 
 `Assets/Editor/`의 빌더 도구(`Stage1MapBuilder`, `TutorialRoomBuilder`, `GameHudBuilder` 등)도 대부분 Claude Code가 작성했다. Unity 메뉴 `Tools > Draw And Go`에서 실행한다.
 
-표기가 없는 커밋 62개 중 프로토타입 초기 커밋은 팀원이 직접 작성했고, 이후 커밋에는 Codex나 Claude Code의 보조를 받은 것이 섞여 있다. 커밋별로는 구분할 수 없다.
+표기가 없는 커밋 61개 중 프로토타입 초기 커밋은 팀원이 직접 작성했고, 이후 커밋에는 Codex나 Claude Code의 보조를 받은 것이 섞여 있다. 커밋별로는 구분할 수 없다.
 
 ### 3-2. 그림·3D 모델
 
