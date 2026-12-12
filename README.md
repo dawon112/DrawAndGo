@@ -42,7 +42,7 @@ Team 유공 · 게임제작 프로젝트 II
 
 ### 실행
 
-1. `FollowMyLine_v1.0_Windows.zip`을 두 PC에서 각각 압축 해제해요. ⚠️ zip 파일 이름은 최종 빌드에 맞게 고쳐 주세요.
+1. `FollowMyLine_v1.0_Windows.zip`을 두 PC에서 각각 압축 해제해요.
 2. 폴더 안의 `DrawAndGo.exe`를 실행해요.
    - "Windows의 PC 보호" 창이 뜨면 **추가 정보 → 실행**을 눌러요.
    - 방화벽 허용 창이 뜨면 **허용**을 눌러요. 허용하지 않으면 LAN으로 연결할 수 없어요.
