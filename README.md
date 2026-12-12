@@ -104,7 +104,7 @@ Team 유공 · 게임제작 프로젝트 II
 
 | 도구 | 쓴 곳 |
 |---|---|
-| **Claude Code** (Claude Opus 5.5) + Unity MCP | 인게임 기능 프로그래밍, Unity 에디터 작업 자동화, 코드로 만든 그림·소리, 홍보영상 제작 코드. 커밋 112개 중 50개에 `Co-Authored-By: Claude` 표기 |
+| **Claude Code** (Claude Opus 5.5) + Unity MCP | 인게임 기능 프로그래밍, Unity 에디터 작업 자동화, 코드로 만든 그림·소리, 홍보영상 제작 코드. 전시 버전(12/4)까지 커밋 111개 중 50개에 `Co-Authored-By: Claude` 표기 |
 | Codex | 인게임 기능 프로그래밍 보조 (커밋에 표기가 남지 않음) |
 | ChatGPT | 게임 기획, 타이틀 일러스트 이미지 초안 |
 | Tripo | 하루 3D 모델 생성, 자동 리깅 (손가락 제외) |
