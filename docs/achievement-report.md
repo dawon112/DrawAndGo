@@ -85,10 +85,10 @@
 | 기획서 항목 | 달성도 | 변경 사유 | 근거 |
 |---|---|---|---|
 | 네이밍 규약 (`PF_`, `MAT_`, `SPR_` 등) | ❌ | 에셋을 상당수 적용한 뒤에 규약을 정해서 바꾸기 어려웠다. 또 에셋 관리를 주로 한 사람이 맡았고, 다른 팀원이 에셋을 쓸 때는 바로 소통해서 불편이 없다 보니 중요성을 느끼지 못했다. 반성할 점이다 (포스트모템 4-6). | `Assets/Prefabs/` 파일 이름 |
-| 하루 3D 모델 (Tripo 생성 보조) + Mixamo Idle·Walk·Jump | ✅ | ➕ 클리어 춤 애니메이션 추가 | `Assets/Animations/Haru/` |
+| 하루 3D 모델 (Tripo 생성 보조) + Mixamo Idle·Walk·Jump | ✅ | Tripo 자동 리깅에 손가락이 빠져 있어, 크레파스를 쥐는 손 동작을 위해 손가락 리깅을 Blender에서 직접 했다. ➕ 클리어 춤 애니메이션 추가 | `Assets/Art/Characters/Haru/`, `Assets/Animations/Haru/` |
 | 하루 Land 애니메이션 (WBS) | ❌ 제외 | 착지 애니메이션 없이도 점프 후 동작이 자연스러워서 넣지 않기로 했다. | `Assets/Animations/Haru/Haru.controller` |
 | 두두 2D 스프라이트·피격 애니메이션 | ✅ | - | `Assets/Art/Characters/Dudu/` |
-| 크레파스·문·장애물 에셋 | ✅ | 문은 에셋 스토어 무료 에셋 사용 | `Assets/Free Wood Door Pack/` |
+| 크레파스·문·장애물 에셋 | ✅ | 크레파스·지우개 3D 모델은 Blender로 직접 모델링했다. 문은 에셋 스토어 무료 에셋 사용 | `Assets/Free Wood Door Pack/` |
 | BGM (메인·인게임) | ✅ | Suno로 생성 (타이틀·인게임·클리어 3곡) | `438a182` |
 | 그리기·지우기 효과음 | ✅ | 녹음 대신 코드로 합성한 소리 (크레파스 5종, 지우개 4종) | `14cb7da`, `CrayonDrawSoundBuilder.cs` |
 | 별·문·피격 등 효과음 | 🟡 | 효과음을 외부에서 따로 생성하거나 에셋을 하나하나 들어보며 구하는 시간이 아까웠다. 코드로 합성한 소리도 허용 범위를 크게 벗어나지 않는 품질이라 그대로 썼다. | `FxSound.cs` |

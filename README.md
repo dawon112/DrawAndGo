@@ -17,7 +17,7 @@ Team 유공 · 게임제작 프로젝트 II
 3. [조작법](#조작법)
 4. [AI 소개](#ai-소개)
 5. [팀원 역할](#팀원-역할)
-6. [전시 사진·영상](#전시-사진영상)
+6. [영상 링크](#영상-링크)
 7. [문서](#문서)
 
 ## 게임 목표
@@ -107,19 +107,19 @@ Team 유공 · 게임제작 프로젝트 II
 | **Claude Code** (Claude Opus 5.5) + Unity MCP | 인게임 기능 프로그래밍, Unity 에디터 작업 자동화, 코드로 만든 그림·소리, 홍보영상 제작 코드. 커밋 112개 중 50개에 `Co-Authored-By: Claude` 표기 |
 | Codex | 인게임 기능 프로그래밍 보조 (커밋에 표기가 남지 않음) |
 | ChatGPT | 게임 기획, 타이틀 일러스트 이미지 초안 |
-| Tripo | 하루 3D 모델 생성, 자동 리깅 |
+| Tripo | 하루 3D 모델 생성, 자동 리깅 (손가락 제외) |
 | Suno | 배경음악 3곡 (타이틀, 인게임, 클리어) |
 
 **AI로 만든 결과물 표기**
 
 - **코드:** 세 명 모두 Codex와 Claude Code의 보조를 받았다. 초기 프로토타입은 직접 짰고, 이후 네트워크 동기화, 튜토리얼 진행, 연출·피드백, UI, 스테이지 제작 도구, LAN 모드, 최적화를 AI와 함께 만들었다.
 - **그림:** 타이틀 하루 일러스트는 직접 그린 초안 → ChatGPT 이미지 생성 → 직접 리터칭 → 직접 레이어 분리·Spine 애니메이션 순서로 만들었다. HUD 그림 10종 (`Assets/Resources/UI/Hud/`), 장애물 피드백 그림, 별 장벽, 바닥 나무판 텍스처, Stage 1 소품은 Claude Code가 짠 코드가 그렸다.
-- **3D 모델:** 하루 모델은 Tripo로 생성하고 자동 리깅했다.
+- **3D 모델:** 하루 모델은 Tripo로 생성하고 자동 리깅했다. 자동 리깅에 손가락이 포함되지 않아, 손가락 리깅은 Blender에서 직접 했다.
 - **소리:** 배경음악 3곡은 Suno로 만들었다. 크레파스·지우개 소리 9종, 장애물 효과음 30종, 홍보영상 효과음 6종은 Claude Code가 짠 코드가 합성했다.
 - **영상:** 전시 홍보영상은 Claude Code가 짠 코드로 편집했다. 게임 화면은 직접 녹화했다 (`PromoVideo/`).
 - **문서:** 제출 문서(README, `docs/`)의 초안은 Claude Code가 git 기록과 기획서를 대조해 썼고, 황유선이 확인하고 고쳤다.
 
-**AI 없이 직접 그린 그림:** 두두 스프라이트, 장애물·별 그림, UI 아이콘, 타이틀 로고 (황유선)
+**AI 없이 직접 만든 것:** 두두 스프라이트, 장애물·별 그림, UI 아이콘, 타이틀 로고, 크레파스·지우개 3D 모델(Blender 모델링), 하루 손가락 리깅(Blender) (황유선)
 
 팀은 콘셉트와 규칙, 장애물 기믹 콘셉트, 초기 프로토타입, 네트워크 설계 원칙, 레벨 설계도, 테스트와 밸런스 판단을 직접 했다. AI가 고친 코드가 새 버그를 만들었다가 테스트에서 잡힌 사례 등 자세한 내용은 **[docs/ai-usage.md](docs/ai-usage.md)**에 있다.
 
@@ -133,14 +133,14 @@ Team 유공 · 게임제작 프로젝트 II
 | 김다원 | [@JuMukbab](https://github.com/JuMukbab) | 프로그래머 A (Stage · 기믹 · Tutorial) | 2D·3D 세계와 시점 전환, 크레파스 그리기 물리, 장애물(No Draw·바람·지우개·자석·용암), 튜토리얼 시스템과 맵 |
 | 김설미 | [@snowmi0306](https://github.com/snowmi0306) | 프로그래머 B (Network · Session · UI) | 타이틀·방 만들기 UI, 2인 접속, 설정(화면·소리·조작), 리스폰, 튜토리얼 구역 잠금 |
 
-## 전시 사진·영상
+## 영상 링크
 
-| 자료 | 링크 |
+| 영상 | 링크 |
 |---|---|
-| 시연 영상 (빌드 실행 화면, 1~2분) | ⚠️ 촬영 후 링크 |
-| 전시 홍보영상 (47초) | ⚠️ 업로드 후 링크 |
+| 홍보영상 | [Google Drive](https://drive.google.com/file/d/19fMdOesdNL_6qphbWTTz0E6z7kjGQwaF/view?usp=sharing) |
+| 플레이 영상 (두두 시점) | [Google Drive](https://drive.google.com/file/d/1b6cTvTdKbWMrmgDx9bG19KZLDkLfLvTK/view?usp=sharing) |
+| 플레이 영상 (하루 시점) | [Google Drive](https://drive.google.com/file/d/1sghHBoivcNmL3GWwnDBupPQ28xkS6YsE/view?usp=sharing) |
 | 프로토타입 영상 (중간 발표) | [Google Drive](https://drive.google.com/file/d/1evDLb9fKnrU4rCIRE3rMSEjaAQ7exEo9/view?usp=sharing) |
-| 전시 사진 (2026-12-03 ~ 12-04, C동 605호) | ⚠️ `docs/images/`에 넣거나 링크 |
 
 ## 문서
 

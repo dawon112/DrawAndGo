@@ -16,7 +16,7 @@
 | 도구 | 쓴 곳 | 결과물 | 사용자 |
 |---|---|---|---|
 | ChatGPT | 게임 기획, 이미지 초안 생성 | 기획 정리, 타이틀 일러스트 초안 | 황유선 |
-| Tripo | 3D 모델 생성, 자동 리깅 | 하루 3D 모델 | 황유선 |
+| Tripo | 3D 모델 생성, 자동 리깅 | 하루 3D 모델 (손가락 리깅은 Blender에서 직접) | 황유선 |
 | Suno | 배경음악 생성 | `Assets/Sound/BGM/` 3곡 (타이틀, 인게임, 클리어) | 황유선 |
 | Codex | 인게임 기능 프로그래밍 보조 | 커밋에 표기 없음 | 황유선, 김다원, 김설미 |
 | Claude Code (Claude Opus 5.5) | 인게임 기능 프로그래밍, 에디터 도구, 코드로 만든 그림·소리, 홍보영상 제작 코드, 제출 문서 초안 | 표기 커밋 50개 (황유선 48, 김다원 1, 김설미 1) | 황유선, 김다원, 김설미 |
@@ -57,7 +57,7 @@ git log --all --no-merges --grep="Co-Authored-By: Claude" --format="%h %ad %an %
 | 결과물 | 만든 방법 | 근거 |
 |---|---|---|
 | 타이틀 하루 일러스트 | 직접 그린 초안 → ChatGPT 이미지 생성 → 직접 리터칭 → 직접 레이어를 나눠 Spine 애니메이션 작업 | `Assets/Art/titlebg.png`, `Assets/Art/titleharu/`, `ecc60c3` |
-| 하루 3D 모델 | Tripo로 생성하고 자동 리깅 | `Assets/Art/Characters/Haru/` |
+| 하루 3D 모델 | Tripo로 생성하고 자동 리깅. 자동 리깅에 손가락이 포함되지 않아, 손가락 뼈와 가중치는 Blender에서 직접 작업 | `Assets/Art/Characters/Haru/` |
 | HUD 그림 10종 (별 배지, 종이 패널, 말풍선 꼬리, 키캡 등) | Claude Code가 짠 코드가 PNG로 그려서 저장 | `Assets/Editor/GameHudBuilder.cs` → `Assets/Resources/UI/Hud/` |
 | 장애물 피드백 그림 (번개 효과, 경고 표시 등) | 게임 실행 중에 코드가 그림. 같은 이름의 이미지를 넣으면 바뀜 | `Assets/Scripts/Feedback/FxArt.cs`, `08e1c21` |
 | 별 장벽 (빛나는 종이 띠) | 셰이더와 코드로 그림 | `CrayonBarrierLook.cs`, `BarrierVeil.shader` |
@@ -65,6 +65,8 @@ git log --all --no-merges --grep="Co-Authored-By: Claude" --format="%h %ad %an %
 | Stage 1 포인트 소품 (러그, 장난감, 책 등) | 코드로 배치·생성 | `Assets/Editor/Stage1AccentDecor.cs` |
 
 **AI 없이 직접 그린 그림:** 두두 스프라이트 7종, 장애물·별 그림 15종 (`zone_hot`, `zone_locked` 포함), 디버프 화면 테두리, UI 아이콘(커서, 마이크, 퀵채팅, 튜토리얼 대화창), 타이틀 로고. 모두 황유선이 그렸다.
+
+**AI 없이 직접 만든 3D 모델:** 크레파스·지우개 3D 모델은 Blender로 직접 모델링했다 (`Assets/Art/Drawing/Crayon.fbx`, `Eraser.fbx`). 하루 모델의 손가락 리깅도 Blender에서 직접 했다.
 
 ### 3-3. 소리
 
@@ -80,7 +82,7 @@ git log --all --no-merges --grep="Co-Authored-By: Claude" --format="%h %ad %an %
 | 결과물 | 만든 방법 | 근거 |
 |---|---|---|
 | 전시 홍보영상 (47초) | Claude Code가 짠 코드가 종이 배경, 크레파스 선, 자막, 전환, 효과음을 만들고, 직접 녹화한 게임 클립 15개를 합침 | `PromoVideo/promo.js`, `PromoVideo/export.py`, `PromoVideo/clips/` |
-| 시연 영상 | AI 없이 빌드 실행 화면을 녹화 | ⚠️ 촬영 후 작성 |
+| 플레이 영상 (하루 시점, 두두 시점) | AI 없이 게임 화면을 녹화 | README의 영상 링크 |
 
 ### 3-5. 기획·문서
 
@@ -93,6 +95,7 @@ git log --all --no-merges --grep="Co-Authored-By: Claude" --format="%h %ad %an %
 - **게임 콘셉트와 규칙:** 3D 하루 × 2D 두두 비대칭 협동, 코어 루프, 5분 부스 시연 흐름, 스코프 컷 (기획서 2~4, 23)
 - **기믹 콘셉트:** 번개 구름의 추적 번개, 선이 불타 없어지는 Hot Zone 등 장애물 10종의 콘셉트 (9/14~9/26 그림과 애니메이션, `70626ba`, `80e93fe`, `3680786`)
 - **그림:** 두두, 장애물, 별, UI 아이콘, 타이틀 로고, 타이틀 일러스트 리터칭과 Spine 작업 (황유선)
+- **3D 모델링·리깅:** 크레파스·지우개 3D 모델링, 하루 손가락 리깅 (Blender, 황유선)
 - **프로토타입 초기 코드:** 2D·3D 세계와 시점 전환, 그리기 물리, 조준점 (김다원), 리스폰, 장애물 초안, 타이틀·방 만들기 UI, 2인 접속, 설정 화면 (김설미)
 - **설계 결정:** "Stroke 편집 권한을 Host로 단일화"한 네트워크 원칙, 크레파스 게이지 제거 (기획서 6, 7)
 - **레벨 설계:** Stage 1 설계도 스케치. AI 도구는 이 설계도를 바탕으로 벽을 세웠다 (`e19983a`).
